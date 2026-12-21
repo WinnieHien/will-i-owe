@@ -55,6 +55,10 @@ main{padding:28px 0 40px}
 .status.err{color:var(--bad)}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
 .grid .full{grid-column:1/-1}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 14px}
+.grid3 .tag{display:none}
+.grp{font-size:13px;font-weight:600;color:var(--mute);margin:18px 0 6px}
+.sidehint{align-self:end;min-height:44px;display:flex;align-items:center}
 label{display:block;font-size:14px;font-weight:500;margin-bottom:4px}
 label .tag{font-weight:500;font-size:12px;color:var(--acc);margin-left:6px}
 label .hint{font-weight:400;color:var(--mute);font-size:13px}
@@ -87,7 +91,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mute);fo
 footer ul{margin:6px 0 12px;padding-left:20px}
 footer a{color:inherit}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-@media(max-width:600px){.grid{grid-template-columns:minmax(0,1fr)}.action{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.grid,.grid3{grid-template-columns:minmax(0,1fr)}.action{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -125,14 +129,22 @@ footer a{color:inherit}
         <div><label for="payDate">Pay date <span class="tag" data-f="payDate"></span></label><input id="payDate" type="date" value="2027-01-08"></div>
         <div><label for="freq">How often you're paid <span class="tag" data-f="freq"></span></label>
           <select id="freq"><option value="weekly">Weekly</option><option value="biweekly" selected>Every two weeks</option><option value="semimonthly">Twice a month</option><option value="monthly">Monthly</option></select></div>
-        <div><label for="left">Paychecks left this year <span class="tag" id="leftTag"></span><br><span class="hint" id="leftHint"></span></label><input id="left" inputmode="numeric"></div>
-        <div><label for="grossCur">Gross pay, this check <span class="tag" data-f="grossCur"></span></label><input id="grossCur" inputmode="decimal" value="5,000.00"></div>
-        <div><label for="pretaxCur">Pre-tax deductions, this check <span class="tag" data-f="pretaxCur"></span><br><span class="hint">401(k), HSA, health premiums</span></label><input id="pretaxCur" inputmode="decimal" value="0"></div>
-        <div><label for="curFit">Federal tax withheld, this check <span class="tag" data-f="curFit"></span></label><input id="curFit" inputmode="decimal" value="600.00"></div>
-        <div><label for="grossYtd">Gross pay, year to date <span class="tag" data-f="grossYtd"></span></label><input id="grossYtd" inputmode="decimal" value="5,000.00"></div>
-        <div><label for="pretaxYtd">Pre-tax deductions, year to date <span class="tag" data-f="pretaxYtd"></span><br><span class="hint">401(k), HSA, health premiums</span></label><input id="pretaxYtd" inputmode="decimal" value="0"></div>
-        <div><label for="ytdFit">Federal tax withheld, year to date <span class="tag" data-f="ytdFit"></span></label><input id="ytdFit" inputmode="decimal" value="600.00"></div>
+        <div><label for="left">Paychecks left this year <span class="tag" id="leftTag"></span></label><input id="left" inputmode="numeric"></div>
+        <div class="sidehint"><span class="hint" id="leftHint"></span></div>
       </div>
+      <h3 class="grp">This check</h3>
+      <div class="grid3">
+          <div><label for="grossCur">Gross pay <span class="tag" data-f="grossCur"></span></label><input id="grossCur" inputmode="decimal" value="5,000.00"></div>
+          <div><label for="pretaxCur">Pre-tax deductions <span class="tag" data-f="pretaxCur"></span></label><input id="pretaxCur" inputmode="decimal" value="0"></div>
+          <div><label for="curFit">Federal tax withheld <span class="tag" data-f="curFit"></span></label><input id="curFit" inputmode="decimal" value="600.00"></div>
+      </div>
+      <h3 class="grp">Year to date</h3>
+      <div class="grid3">
+          <div><label for="grossYtd">Gross pay <span class="tag" data-f="grossYtd"></span></label><input id="grossYtd" inputmode="decimal" value="5,000.00"></div>
+          <div><label for="pretaxYtd">Pre-tax deductions <span class="tag" data-f="pretaxYtd"></span></label><input id="pretaxYtd" inputmode="decimal" value="0"></div>
+          <div><label for="ytdFit">Federal tax withheld <span class="tag" data-f="ytdFit"></span></label><input id="ytdFit" inputmode="decimal" value="600.00"></div>
+      </div>
+      <p class="hint" style="margin:8px 0 0">Pre-tax deductions: 401(k), HSA, health premiums.</p>
       <div id="derivedNote"></div>
       <details>
         <summary>Bonuses and RSUs</summary>
