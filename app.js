@@ -94,7 +94,7 @@
   drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); if (e.dataTransfer.files[0]) handle(e.dataTransfer.files[0]); });
   file.addEventListener('change', () => { if (file.files[0]) handle(file.files[0]); });
 
-  function setStatus(msg, err) { const s = $('status'); s.textContent = msg; s.classList.toggle('err', !!err); }
+  function setStatus(msg, err) { const s = $('readStatus'); s.textContent = msg; s.classList.toggle('err', !!err); }
 
   async function handle(f) {
     $('out').innerHTML = ''; $('saveStatus').textContent = '';
