@@ -46,6 +46,7 @@
       spouseFit: sp.fit, priorTax: num('priorTax'), priorAgi: num('priorAgi'),
     });
     render(r, sp);
+    saveInputs();
   }
 
   function render(r, sp) {
@@ -329,7 +330,40 @@
     catch (e) { $('saveStatus').textContent = 'Copying images isn\'t allowed here. Right-click or press and hold the image below instead.'; }
   });
 
+  // ---------- remember inputs in this browser ----------
+  const STORE = 'willIOwe.inputs.v1';
+  const fields = () => [...document.querySelectorAll('input:not([type=file]):not(#hideWords),select')].filter(el => el.id);
+  const flagged = { left: () => leftManual, spouseDate: () => spouseDateSet, spouseFreq: () => spouseFreqSet, spouseChecks: () => spouseChecksManual };
+  function saveInputs() {
+    try {
+      const o = {};
+      for (const el of fields()) {
+        if (el.id === 'payDate') continue; // pay date starts at today each visit
+        if (flagged[el.id] && !flagged[el.id]()) continue; // still auto-calculated
+        o[el.id] = el.value;
+      }
+      localStorage.setItem(STORE, JSON.stringify(o));
+    } catch (e) { /* storage blocked: the page still works */ }
+  }
+  function restoreInputs() {
+    try {
+      const o = JSON.parse(localStorage.getItem(STORE) || 'null');
+      if (!o) return;
+      for (const [id, v] of Object.entries(o)) { const el = $(id); if (el && typeof v === 'string') el.value = v; }
+      leftManual = 'left' in o; spouseDateSet = 'spouseDate' in o; spouseFreqSet = 'spouseFreq' in o; spouseChecksManual = 'spouseChecks' in o;
+      $('sampleNote').style.display = 'none';
+    } catch (e) { /* ignore a bad saved value */ }
+  }
+  document.addEventListener('click', e => {
+    if (e.target.id !== 'clearSaved') return;
+    e.preventDefault();
+    try { localStorage.removeItem(STORE); } catch (err) { /* nothing to clear */ }
+    location.reload();
+  });
+
   $('rows').addEventListener('toggle', e => { const k = e.target.dataset && e.target.dataset.k; if (k) e.target.open ? openCalc.add(k) : openCalc.delete(k); }, true);
   document.addEventListener('click', e => { if (e.target.id === 'leftReset') { e.preventDefault(); leftManual = false; compute(); } if (e.target.id === 'spouseChecksReset') { e.preventDefault(); spouseChecksManual = false; compute(); } });
+  $('payDate').value = isoLocal(new Date());
+  restoreInputs();
   compute();
 }
