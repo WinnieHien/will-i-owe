@@ -22,13 +22,18 @@
     if (!spouseDateSet) $('spouseDate').value = $('payDate').value;
     if (!spouseFreqSet) $('spouseFreq').value = $('freq').value;
     const d = $('spouseDate').value ? localDate($('spouseDate').value) : new Date();
-    const auto = Tax.paychecksInYear(d, $('spouseFreq').value);
+    const auto = Tax.paychecksLeft(d, $('spouseFreq').value);
     if (!spouseChecksManual) $('spouseChecks').value = String(auto);
     $('spouseChecksTag').textContent = spouseChecksManual ? 'edited' : 'auto';
     $('spouseChecksHint').innerHTML = spouseChecksManual ? `We count ${auto} from their pay date. <a href="#" id="spouseChecksReset">Use ${auto}</a>` : 'Counted from their pay date. Change it if it\'s wrong.';
     const n = Math.max(0, Math.round(num('spouseChecks')));
+    const total = Tax.paychecksInYear(d, $('spouseFreq').value), soFar = Math.max(0, total - n);
     const per = Math.max(0, num('spouseGross') - num('spousePretax')), perFit = num('spouseFitCur');
-    return { wages: per * n, fit: perFit * n, n, per, perFit };
+    const blank = id => $(id).value.trim() === '';
+    // Year to date: use what they typed, otherwise estimate it as the same check for every paycheck so far.
+    const ytdW = blank('spouseGrossYtd') && blank('spousePretaxYtd') ? per * soFar : Math.max(0, num('spouseGrossYtd') - num('spousePretaxYtd'));
+    const ytdF = blank('spouseFitYtd') ? perFit * soFar : num('spouseFitYtd');
+    return { wages: ytdW + per * n, fit: ytdF + perFit * n, n, per, perFit, ytdW, ytdF };
   }
   function compute() {
     const pd = $('payDate').value ? localDate($('payDate').value) : new Date();
@@ -102,7 +107,7 @@
     const rows = [
       more('income', 'Adjusted gross income', usd(r.agi), [
         ln('Your taxable wages <small>Gross pay minus pre-tax deductions, an estimate for the full year. Should match your W-2 Box 1 at year end.</small>', usd(r.wages)),
-        spouseWages ? ln(`Spouse's taxable wages, ${sp.n} paychecks at ${usd(sp.per, true)}`, usd(spouseWages))
+        spouseWages ? ln(`Spouse's taxable wages <small>${usd(sp.ytdW)} so far, plus ${sp.n} more paycheck${sp.n === 1 ? '' : 's'} at ${usd(sp.per, true)}</small>`, usd(spouseWages))
           : r.status === 'mfj' ? ln("Spouse's taxable wages <small>Not entered yet. Add their paystub under Your household.</small>", usd(0)) : '',
         ...otherIncome().map(([label, v]) => ln(label, usd(v))),
       ]),
@@ -116,7 +121,7 @@
         ln('Withheld so far this year', usd(num('ytdFit'))),
         r.left ? ln(`${r.left} more paycheck${r.left === 1 ? '' : 's'} at ${usd(r.regFit, true)}`, usd(r.regFit * r.left)) : '',
         futureFit ? ln('Bonuses or vests still expected, at 22%', usd(futureFit)) : '',
-        spouseFit ? ln(`Spouse's withholding, ${sp.n} paychecks at ${usd(sp.perFit, true)}`, usd(spouseFit)) : '',
+        spouseFit ? ln(`Spouse's withholding <small>${usd(sp.ytdF)} so far, plus ${sp.n} more at ${usd(sp.perFit, true)}</small>`, usd(spouseFit)) : '',
       ]),
       ln('Top bracket', Math.round(r.marginal * 100) + '%'),
     ];

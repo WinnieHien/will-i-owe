@@ -197,21 +197,24 @@ footer a{color:inherit}
         <div><label for="otherDeps">Other dependents</label><input id="otherDeps" inputmode="numeric" value="0"></div>
       </div>
       <div class="spouse">
-        <div class="tbl one">
-          <div class="rh">Spouse's latest paystub</div><div class="ch">Current</div>
+        <div class="tbl">
+          <div class="rh">Spouse's latest paystub</div><div class="ch">Current</div><div class="ch">YTD</div>
           <div class="rl">Gross Pay</div>
           <input id="spouseGross" inputmode="decimal" value="0" aria-label="Spouse Gross Pay, Current">
+          <input id="spouseGrossYtd" inputmode="decimal" value="" placeholder="Estimated" aria-label="Spouse Gross Pay, YTD">
           <div class="rl">Pre Tax Deductions<span class="hint">401(k), HSA, medical. Use the Total row.</span></div>
           <input id="spousePretax" inputmode="decimal" value="0" aria-label="Spouse Pre Tax Deductions, Current">
+          <input id="spousePretaxYtd" inputmode="decimal" value="" placeholder="Estimated" aria-label="Spouse Pre Tax Deductions, YTD">
           <div class="rl">Federal Withholding<span class="hint">Only this line.</span></div>
           <input id="spouseFitCur" inputmode="decimal" value="0" aria-label="Spouse Federal Withholding, Current">
+          <input id="spouseFitYtd" inputmode="decimal" value="" placeholder="Estimated" aria-label="Spouse Federal Withholding, YTD">
         </div>
-        <p class="hint" style="margin:8px 0 0">We don't need their year to date. We assume each paycheck is the same amount and count them for the year.</p>
+        <p class="hint" style="margin:8px 0 0">Don't know their year to date? Leave it blank and we'll estimate it from their pay date.</p>
         <div class="grid" style="margin-top:12px">
           <div><label for="spouseDate">Spouse's pay date</label><input id="spouseDate" type="date"></div>
           <div><label for="spouseFreq">How often they're paid</label>
             <select id="spouseFreq"><option value="weekly">Weekly</option><option value="biweekly" selected>Every two weeks</option><option value="semimonthly">Twice a month</option><option value="monthly">Monthly</option></select></div>
-          <div><label for="spouseChecks">Their paychecks this year <span class="tag" id="spouseChecksTag"></span></label><input id="spouseChecks" inputmode="numeric"></div>
+          <div><label for="spouseChecks">Their paychecks left this year <span class="tag" id="spouseChecksTag"></span></label><input id="spouseChecks" inputmode="numeric"></div>
           <div class="sidehint"><span class="hint" id="spouseChecksHint"></span></div>
         </div>
       </div>
