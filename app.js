@@ -158,7 +158,7 @@
     }
     leftManual = false;
     const missing = ['grossCur', 'curFit', 'grossYtd', 'ytdFit', 'payDate'].filter(k => map[k] == null);
-    const names = { grossCur: 'gross pay this check', curFit: 'tax withheld this check', grossYtd: 'gross pay year to date', ytdFit: 'tax withheld year to date', payDate: 'pay date' };
+    const names = { grossCur: 'Gross Pay (Current)', curFit: 'Federal Withholding (Current)', grossYtd: 'Gross Pay (YTD)', ytdFit: 'Federal Withholding (YTD)', payDate: 'pay date' };
     setStatus(missing.length
       ? `Found ${5 - missing.length} of 5 numbers. Couldn't find ${missing.map(k => names[k]).join(', ')}: type ${missing.length > 1 ? 'them' : 'it'} in. Check the orange fields against your stub.`
       : 'Found your numbers. Check the orange fields against your stub.', missing.length > 2);
@@ -166,7 +166,7 @@
     if (found.fedTaxableCur && found.fedTaxableCur.how !== 'derived' && !found.grossCur)
       notes.push('Your stub lists federal taxable pay but not gross pay, so we entered it as gross pay with no pre-tax deductions. The result is the same.');
     else if (found.pretaxCur || found.pretaxYtd)
-      notes.push('We added up the pre-tax deductions (401(k), HSA, health premiums) on your stub. Check the totals.');
+      notes.push('We added up the Pre Tax Deductions (401(k), HSA, medical) on your stub. Check the totals.');
     if (found.bonusCur) notes.push(`This check seems to include ${usd(found.bonusCur.v, true)} of bonus or stock pay. We leave it out of future checks.`);
     $('derivedNote').innerHTML = notes.map(n => `<p class="warn"></p>`).join('');
     [...$('derivedNote').children].forEach((p, i) => p.textContent = notes[i]);

@@ -55,9 +55,11 @@ main{padding:28px 0 40px}
 .status.err{color:var(--bad)}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
 .grid .full{grid-column:1/-1}
-.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 14px}
-.grid3 .tag{display:none}
-.grp{font-size:13px;font-weight:600;color:var(--mute);margin:18px 0 6px}
+.tbl{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:8px 12px;align-items:center;margin-top:18px}
+.tbl .rh{font-size:13px;font-weight:600;color:var(--mute)}
+.tbl .ch{font-size:13px;font-weight:600;color:var(--mute);padding-left:2px}
+.tbl .rl{font-size:14px;font-weight:500}
+.tbl .rl .hint{display:block;font-weight:400;color:var(--mute);font-size:12px;margin-top:2px}
 .sidehint{align-self:end;min-height:44px;display:flex;align-items:center}
 label{display:block;font-size:14px;font-weight:500;margin-bottom:4px}
 label .tag{font-weight:500;font-size:12px;color:var(--acc);margin-left:6px}
@@ -91,7 +93,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mute);fo
 footer ul{margin:6px 0 12px;padding-left:20px}
 footer a{color:inherit}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-@media(max-width:600px){.grid,.grid3{grid-template-columns:minmax(0,1fr)}.action{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.grid{grid-template-columns:minmax(0,1fr)}.action{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -132,24 +134,26 @@ footer a{color:inherit}
         <div><label for="left">Paychecks left this year <span class="tag" id="leftTag"></span></label><input id="left" inputmode="numeric"></div>
         <div class="sidehint"><span class="hint" id="leftHint"></span></div>
       </div>
-      <h3 class="grp">This check</h3>
-      <div class="grid3">
-          <div><label for="grossCur">Gross pay <span class="tag" data-f="grossCur"></span></label><input id="grossCur" inputmode="decimal" value="5,000.00"></div>
-          <div><label for="pretaxCur">Pre-tax deductions <span class="tag" data-f="pretaxCur"></span></label><input id="pretaxCur" inputmode="decimal" value="0"></div>
-          <div><label for="curFit">Federal tax withheld <span class="tag" data-f="curFit"></span></label><input id="curFit" inputmode="decimal" value="600.00"></div>
+      <div class="tbl">
+        <div class="rh">Current and YTD Totals</div><div class="ch">Current</div><div class="ch">YTD</div>
+        <div class="rl">Gross Pay</div>
+        <input id="grossCur" inputmode="decimal" value="5,000.00" aria-label="Gross Pay, Current">
+        <input id="grossYtd" inputmode="decimal" value="5,000.00" aria-label="Gross Pay, YTD">
+        <div class="rl">Pre Tax Deductions<span class="hint">401(k), HSA, medical. Use the Total row.</span></div>
+        <input id="pretaxCur" inputmode="decimal" value="0" aria-label="Pre Tax Deductions, Current">
+        <input id="pretaxYtd" inputmode="decimal" value="0" aria-label="Pre Tax Deductions, YTD">
       </div>
-      <h3 class="grp">Year to date</h3>
-      <div class="grid3">
-          <div><label for="grossYtd">Gross pay <span class="tag" data-f="grossYtd"></span></label><input id="grossYtd" inputmode="decimal" value="5,000.00"></div>
-          <div><label for="pretaxYtd">Pre-tax deductions <span class="tag" data-f="pretaxYtd"></span></label><input id="pretaxYtd" inputmode="decimal" value="0"></div>
-          <div><label for="ytdFit">Federal tax withheld <span class="tag" data-f="ytdFit"></span></label><input id="ytdFit" inputmode="decimal" value="600.00"></div>
+      <div class="tbl">
+        <div class="rh">Employee Taxes</div><div class="ch">Current</div><div class="ch">YTD</div>
+        <div class="rl">Federal Withholding<span class="hint">Only this line. Skip OASDI, Medicare and State.</span></div>
+        <input id="curFit" inputmode="decimal" value="600.00" aria-label="Federal Withholding, Current">
+        <input id="ytdFit" inputmode="decimal" value="600.00" aria-label="Federal Withholding, YTD">
       </div>
-      <p class="hint" style="margin:8px 0 0">Pre-tax deductions: 401(k), HSA, health premiums.</p>
       <div id="derivedNote"></div>
       <details>
-        <summary>Bonuses and RSUs</summary>
+        <summary>Earnings: bonus or Restricted Stock Units</summary>
         <div class="grid" style="margin-top:10px">
-          <div><label for="oneOff">One-time pay on this check <span class="tag" data-f="oneOff"></span><br><span class="hint">Bonus or RSU, so we don't repeat it</span></label><input id="oneOff" inputmode="decimal" value="0"></div>
+          <div><label for="oneOff">Restricted Stock Units or bonus, Current <span class="tag" data-f="oneOff"></span><br><span class="hint">Bonus or RSU, so we don't repeat it</span></label><input id="oneOff" inputmode="decimal" value="0"></div>
           <div><label for="futureBonus">Bonuses or vests still expected <br><span class="hint">Withheld at the flat 22%</span></label><input id="futureBonus" inputmode="decimal" value="0"></div>
         </div>
       </details>
