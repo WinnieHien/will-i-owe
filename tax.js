@@ -1,0 +1,128 @@
+// Federal income tax projection engine. Pure functions, no DOM.
+// Sources: IRS Rev. Proc. 2025-32 (tax year 2026, HoH brackets via Tax Foundation's
+// reproduction of it) and IRS Rev. Proc. 2026-35 (tax year 2027).
+// Each array lists the taxable income where each rate begins: 10,12,22,24,32,35,37%.
+(function (root) {
+  const RATES = [0.10, 0.12, 0.22, 0.24, 0.32, 0.35, 0.37];
+
+  const YEARS = {
+    2026: {
+      std: { single: 16100, mfj: 32200, mfs: 16100, hoh: 24150 },
+      starts: {
+        single: [0, 12400, 50400, 105700, 201775, 256225, 640600],
+        mfj:    [0, 24800, 100800, 211400, 403550, 512450, 768700],
+        mfs:    [0, 12400, 50400, 105700, 201775, 256225, 384350],
+        hoh:    [0, 17700, 67450, 105700, 201750, 256200, 640600],
+      },
+      ctc: 2200,
+    },
+    2027: {
+      std: { single: 16600, mfj: 33200, mfs: 16600, hoh: 24925 },
+      starts: {
+        single: [0, 12800, 52025, 109125, 208325, 264550, 661375],
+        mfj:    [0, 25600, 104050, 218250, 416650, 529100, 793650],
+        mfs:    [0, 12800, 52025, 109125, 208325, 264550, 396825],
+        hoh:    [0, 18250, 69650, 109100, 208300, 264550, 661350],
+      },
+      ctc: 2300,
+    },
+  };
+
+  const OTHER_DEPENDENT_CREDIT = 500;
+  const SUPPLEMENTAL_RATE = 0.22; // flat federal rate on bonuses/RSUs up to $1M
+  const PERIODS = { weekly: 52, biweekly: 26, semimonthly: 24, monthly: 12 };
+
+  function bracketTax(taxable, starts) {
+    let tax = 0;
+    for (let i = 0; i < starts.length; i++) {
+      const lo = starts[i], hi = i + 1 < starts.length ? starts[i + 1] : Infinity;
+      if (taxable <= lo) break;
+      tax += (Math.min(taxable, hi) - lo) * RATES[i];
+    }
+    return tax;
+  }
+
+  function marginalRate(taxable, starts) {
+    let r = RATES[0];
+    for (let i = 0; i < starts.length; i++) if (taxable > starts[i]) r = RATES[i];
+    return r;
+  }
+
+  // Paychecks still to come in the calendar year AFTER the one dated payDate.
+  function paychecksLeft(payDate, freq) {
+    const d = payDate instanceof Date ? payDate : new Date(payDate);
+    if (isNaN(d)) return 0;
+    const y = d.getFullYear(), m = d.getMonth(), day = d.getDate();
+    if (freq === 'weekly' || freq === 'biweekly') {
+      const step = freq === 'weekly' ? 7 : 14;
+      const end = new Date(y, 11, 31);
+      const days = Math.round((end - new Date(y, m, day)) / 86400000);
+      return Math.floor(days / step);
+    }
+    if (freq === 'semimonthly') return (11 - m) * 2 + (day <= 20 ? 1 : 0);
+    if (freq === 'monthly') return 11 - m;
+    return 0;
+  }
+
+  function yearFor(date) {
+    const y = new Date(date).getFullYear();
+    if (YEARS[y]) return y;
+    return y < 2026 ? 2026 : 2027;
+  }
+
+  /**
+   * in: { year, status, freq, payDate, left (optional override),
+   *       ytdWages, ytdFit, curWages, curFit, oneOff (bonus on this check),
+   *       futureBonus, kids, otherDeps, otherIncome, itemized,
+   *       spouseWages, spouseFit, priorTax, priorAgi }
+   * All money values are federal-taxable wages / federal income tax withheld.
+   */
+  function project(input) {
+    const p = Object.assign({ kids: 0, otherDeps: 0, otherIncome: 0, itemized: 0,
+      spouseWages: 0, spouseFit: 0, oneOff: 0, futureBonus: 0 }, input);
+    const year = YEARS[p.year] ? p.year : yearFor(p.payDate);
+    const T = YEARS[year];
+    const status = T.std[p.status] != null ? p.status : 'single';
+    const left = Number.isFinite(p.left) ? Math.max(0, p.left) : paychecksLeft(p.payDate, p.freq);
+
+    // A bonus on this check would inflate every future check, so take it out of the run rate.
+    const regWages = Math.max(0, p.curWages - p.oneOff);
+    const regFit = Math.max(0, p.curFit - p.oneOff * SUPPLEMENTAL_RATE);
+
+    const wages = p.ytdWages + regWages * left + p.futureBonus;
+    const withheldYou = p.ytdFit + regFit * left + p.futureBonus * SUPPLEMENTAL_RATE;
+    const withheld = withheldYou + (status === 'mfj' ? p.spouseFit : 0);
+    const agi = wages + (status === 'mfj' ? p.spouseWages : 0) + p.otherIncome;
+
+    const std = T.std[status];
+    const deduction = Math.max(std, p.itemized || 0);
+    const taxable = Math.max(0, agi - deduction);
+    const before = bracketTax(taxable, T.starts[status]);
+
+    const phaseStart = status === 'mfj' ? 400000 : 200000;
+    const over = Math.max(0, agi - phaseStart);
+    const reduction = Math.ceil(over / 1000) * 50;
+    const credits = Math.max(0, p.kids * T.ctc + p.otherDeps * OTHER_DEPENDENT_CREDIT - reduction);
+    const tax = Math.max(0, before - credits);
+
+    const gap = tax - withheld; // >0 means owe in April
+    const priorMult = p.priorAgi > (status === 'mfs' ? 75000 : 150000) ? 1.1 : 1;
+    const priorTarget = p.priorTax > 0 ? p.priorTax * priorMult : Infinity;
+    const safeTarget = Math.min(tax * 0.9, priorTarget);
+    const safe = gap < 1000 || withheld >= safeTarget;
+
+    const perCheck = left > 0 ? gap / left : null;
+    const perCheckSafe = left > 0 ? Math.max(0, safeTarget - withheld) / left : null;
+
+    return {
+      year, status, left, wages, agi, deduction, usedStd: deduction === std, taxable,
+      before, credits, tax, withheld, withheldYou, gap, safeTarget, priorTarget, safe,
+      perCheck, perCheckSafe, marginal: marginalRate(taxable, T.starts[status]),
+      regWages, regFit,
+    };
+  }
+
+  const api = { YEARS, RATES, PERIODS, SUPPLEMENTAL_RATE, bracketTax, marginalRate, paychecksLeft, yearFor, project };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.Tax = api;
+})(this);

@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; worker-src blob: https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paycheck withholding check</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#f6f6f7,#1d1f22);--ink:light-dark(#111214,#ecedef);--mute:light-dark(#5b5f66,#9a9fa8);--line:light-dark(#c9cbcf,#33363b);--acc:#ff4f00;--ok:light-dark(#0b7a4b,#3ecf8e);--bad:light-dark(#b3261e,#ff7a70);--field:light-dark(#fff,#111214)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,-apple-system,Segoe UI,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header{padding:28px 0 8px}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:600;margin:0 0 8px;letter-spacing:-.02em}
+h2{font-size:22px;line-height:1.2;margin:0 0 4px;font-weight:600}
+p{margin:0 0 10px}
+.lede{color:var(--mute);max-width:68ch}
+.lock{display:inline-flex;gap:8px;align-items:center;font-size:14px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 12px;margin-top:6px}
+.lock b{color:var(--ok)}
+/* instrument */
+.inst{background:var(--ink);color:var(--bg);margin:20px 0 0;padding:26px 0 30px}
+.inst .wrap{display:grid;gap:14px}
+.readout{display:flex;flex-wrap:wrap;gap:6px 28px;align-items:baseline}
+.big{font-size:clamp(34px,6vw,56px);font-weight:600;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.big em{font-style:normal;color:var(--acc)}
+.sub{opacity:.75;font-size:15px}
+.scale{position:relative;height:96px;margin-top:8px}
+.track{position:absolute;left:0;right:0;top:44px;height:10px;background:color-mix(in srgb,var(--bg) 22%,transparent);border-radius:5px}
+.safe{position:absolute;top:44px;height:10px;background:color-mix(in srgb,var(--ok) 70%,transparent);border-radius:0 5px 5px 0}
+.tick{position:absolute;top:30px;width:2px;height:38px;background:var(--bg)}
+.tick span,.ptr span{position:absolute;white-space:nowrap;font-size:13px;transform:translateX(-50%);left:1px}
+.tick span{top:42px}
+.ptr{position:absolute;top:0;width:0;height:0}
+.ptr i{position:absolute;left:-9px;top:20px;border:9px solid transparent;border-top:14px solid var(--acc);border-bottom:0}
+.ptr span{top:-2px;color:var(--acc);font-weight:600}
+.ticks0{position:absolute;top:60px;left:0;font-size:12px;opacity:.6}
+.action{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 18px;align-items:center;border-top:1px solid color-mix(in srgb,var(--bg) 25%,transparent);padding-top:16px}
+.action .amt{font-size:30px;font-weight:600;color:var(--acc);font-variant-numeric:tabular-nums}
+.action small{opacity:.75;font-size:14px}
+.sample{font-size:13px;opacity:.7}
+/* main */
+main{padding:28px 0 40px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
+.drop{display:grid;place-items:center;text-align:center;border:2px dashed var(--line);border-radius:10px;padding:22px 14px;cursor:pointer;margin:10px 0 16px;transition:border-color .15s}
+.drop:hover,.drop.over{border-color:var(--acc)}
+.drop b{font-size:17px}
+.drop small{color:var(--mute)}
+.drop input{position:absolute;width:1px;height:1px;opacity:0}
+.status{font-size:14px;margin:-6px 0 12px;color:var(--mute)}
+.status.err{color:var(--bad)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
+.grid .full{grid-column:1/-1}
+label{display:block;font-size:14px;font-weight:500;margin-bottom:4px}
+label .tag{font-weight:500;font-size:12px;color:var(--acc);margin-left:6px}
+label .hint{font-weight:400;color:var(--mute);font-size:13px}
+input,select{width:100%;font:inherit;font-size:16px;padding:10px 11px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink);font-variant-numeric:tabular-nums}
+input:focus,select:focus,button:focus-visible,.drop:focus-within{outline:2px solid var(--acc);outline-offset:1px}
+input.from{border-color:var(--acc)}
+details{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+summary{cursor:pointer;font-weight:500;min-height:32px}
+button{font:inherit;font-size:15px;font-weight:500;min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+button[disabled]{opacity:.45;cursor:default}
+.rows{display:grid;gap:0;margin-top:8px}
+.rows div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.rows div.tot{font-weight:600;border-bottom:0}
+.rows span:first-child{color:var(--mute)}
+.warn{background:color-mix(in srgb,var(--acc) 12%,transparent);border-left:3px solid var(--acc);padding:8px 12px;border-radius:4px;font-size:14px;margin:10px 0 0}
+/* redact */
+#redact{margin-top:20px}
+.rtop{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.chip{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:14px;min-height:36px;cursor:pointer;user-select:none}
+.chip input{width:18px;height:18px;min-height:0;accent-color:var(--acc)}
+.pages{display:grid;gap:14px;margin-top:10px}
+.pages canvas{width:100%;height:auto;border:1px solid var(--line);border-radius:6px;background:#fff;touch-action:none;cursor:crosshair}
+.out{margin-top:14px}
+.out img{max-width:100%;border:1px solid var(--line);border-radius:6px}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.empty{color:var(--mute);font-size:15px;padding:18px;border:1px dashed var(--line);border-radius:8px;text-align:center}
+footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mute);font-size:14px}
+footer ul{margin:6px 0 12px;padding-left:20px}
+footer a{color:inherit}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:600px){.grid{grid-template-columns:minmax(0,1fr)}.action{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <h1>Am I withholding enough?</h1>
+  <p class="lede">Drop in your latest paystub. We project your federal income tax and withholding through December 31 and tell you what to change on your W-4.</p>
+  <span class="lock"><b>●</b> Runs entirely in this tab. Your paystub is never uploaded.</span>
+</header>
+
+<section class="inst" aria-live="polite">
+  <div class="wrap">
+    <div class="readout">
+      <div class="big" id="headline">—</div>
+      <div class="sub" id="subline"></div>
+    </div>
+    <div class="scale" id="scale" aria-hidden="true"></div>
+    <div class="action">
+      <div class="amt" id="actAmt">—</div>
+      <div><div id="actText"></div><small id="actSmall"></small></div>
+    </div>
+    <div class="sample" id="sampleNote">Sample numbers shown. Drop your paystub below to use yours.</div>
+  </div>
+</section>
+
+<main class="wrap">
+  <div class="cols">
+    <section class="card">
+      <h2>Your paystub</h2>
+      <label class="drop" id="drop">
+        <input type="file" id="file" accept="application/pdf,.pdf,image/png,image/jpeg">
+        <span><b>Drop a paystub PDF here</b><br><small>or click to choose one. PNG or JPG works for blurring only.</small></span>
+      </label>
+      <p class="status" id="status"></p>
+      <div class="grid">
+        <div><label for="payDate">Pay date <span class="tag" data-f="payDate"></span></label><input id="payDate" type="date" value="2027-01-08"></div>
+        <div><label for="freq">How often you're paid <span class="tag" data-f="freq"></span></label>
+          <select id="freq"><option value="weekly">Weekly</option><option value="biweekly" selected>Every two weeks</option><option value="semimonthly">Twice a month</option><option value="monthly">Monthly</option></select></div>
+        <div><label for="curWages">Federal taxable pay, this check <span class="tag" data-f="curWages"></span></label><input id="curWages" inputmode="decimal" value="5,000.00"></div>
+        <div><label for="curFit">Federal tax withheld, this check <span class="tag" data-f="curFit"></span></label><input id="curFit" inputmode="decimal" value="600.00"></div>
+        <div><label for="ytdWages">Federal taxable pay, year to date <span class="tag" data-f="ytdWages"></span></label><input id="ytdWages" inputmode="decimal" value="5,000.00"></div>
+        <div><label for="ytdFit">Federal tax withheld, year to date <span class="tag" data-f="ytdFit"></span></label><input id="ytdFit" inputmode="decimal" value="600.00"></div>
+      </div>
+      <div id="derivedNote"></div>
+      <details>
+        <summary>Bonuses, RSUs and paychecks left</summary>
+        <div class="grid" style="margin-top:10px">
+          <div><label for="oneOff">One-time pay on this check <span class="tag" data-f="oneOff"></span><br><span class="hint">Bonus or RSU, so we don't repeat it</span></label><input id="oneOff" inputmode="decimal" value="0"></div>
+          <div><label for="futureBonus">Bonuses or vests still expected <br><span class="hint">Withheld at the flat 22%</span></label><input id="futureBonus" inputmode="decimal" value="0"></div>
+          <div class="full"><label for="left">Paychecks left this year <span class="hint" id="leftHint"></span></label><input id="left" inputmode="numeric" placeholder="Worked out from pay date"></div>
+        </div>
+      </details>
+    </section>
+
+    <section class="card">
+      <h2>Your household</h2>
+      <div class="grid" style="margin-top:12px">
+        <div class="full"><label for="status">Filing status</label>
+          <select id="status"><option value="single" selected>Single</option><option value="mfj">Married filing jointly</option><option value="mfs">Married filing separately</option><option value="hoh">Head of household</option></select></div>
+        <div><label for="kids">Children under 17</label><input id="kids" inputmode="numeric" value="0"></div>
+        <div><label for="otherDeps">Other dependents</label><input id="otherDeps" inputmode="numeric" value="0"></div>
+        <div class="spouse"><label for="spouseWages">Spouse's taxable pay, full year</label><input id="spouseWages" inputmode="decimal" value="0"></div>
+        <div class="spouse"><label for="spouseFit">Spouse's tax withheld, full year</label><input id="spouseFit" inputmode="decimal" value="0"></div>
+        <div><label for="otherIncome">Other income, no withholding <br><span class="hint">Interest, side work, gains</span></label><input id="otherIncome" inputmode="decimal" value="0"></div>
+        <div><label for="itemized">Itemized deductions <br><span class="hint">Leave 0 for the standard deduction</span></label><input id="itemized" inputmode="decimal" value="0"></div>
+      </div>
+      <details>
+        <summary>Last year's return, for the penalty check</summary>
+        <div class="grid" style="margin-top:10px">
+          <div><label for="priorTax">Total tax last year <br><span class="hint">Form 1040 line 24</span></label><input id="priorTax" inputmode="decimal" value="0"></div>
+          <div><label for="priorAgi">AGI last year <br><span class="hint">Form 1040 line 11</span></label><input id="priorAgi" inputmode="decimal" value="0"></div>
+        </div>
+      </details>
+      <h2 style="margin-top:20px;font-size:18px">How we got there</h2>
+      <div class="rows" id="rows"></div>
+    </section>
+  </div>
+
+  <section class="card" id="redact">
+    <div class="rtop">
+      <div>
+        <h2>Make a blacked-out copy</h2>
+        <p class="lede" style="margin:0">To share a paystub with anyone, save this copy instead of the original. Black boxes are painted into the image, so the hidden text can't be recovered.</p>
+      </div>
+    </div>
+    <div class="grid" style="margin-top:14px">
+      <div class="full"><label for="hideWords">Also hide these words <span class="hint">Names, employer, anything else. Comma-separated.</span></label><input id="hideWords" name="hide-ssn-words" autocomplete="off" placeholder="e.g. Jordan, Acme Corp"></div>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div id="pages" class="pages"><div class="empty">Drop a paystub above. It shows up here with sensitive details covered.</div></div>
+    <p class="status" style="margin-top:10px">Tap a box to uncover it. Drag across anything we missed to cover it. Always check the copy before sharing it.</p>
+    <div class="btns">
+      <button id="save" disabled>Save copy as PNG</button>
+      <button id="copy" class="ghost" disabled>Copy image</button>
+      <button id="undo" class="ghost" disabled>Undo last box</button>
+    </div>
+    <p class="status" id="saveStatus"></p>
+    <div class="out" id="out"></div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <b>What this covers.</b> Federal income tax on W-2 pay for tax years 2026 and 2027: brackets, standard deduction, child and other-dependent credits with the income phase-out, and the IRS safe harbor (90% of this year's tax or 100%/110% of last year's, or less than $1,000 due).
+  <ul>
+    <li>Not included yet: state tax, Social Security and Medicare, the additional 0.9% Medicare tax, the senior, tips and overtime deductions, education and other credits, and the refundable part of the child tax credit.</li>
+    <li>It assumes every check from here on matches your latest regular one.</li>
+    <li>Tax tables: IRS Rev. Proc. 2025-32 (2026) and Rev. Proc. 2026-35 (2027).</li>
+  </ul>
+  This is an estimate to help you plan, not tax advice. Nothing is saved after you close the tab.
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="tax.js"></script>
+<script src="stub.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

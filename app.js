@@ -1,0 +1,280 @@
+{
+  const $ = id => document.getElementById(id);
+  const num = id => { const v = parseFloat(String($(id).value).replace(/[^\d.\-]/g, '')); return isNaN(v) ? 0 : v; };
+  const usd = (n, cents) => (n < 0 ? '-' : '') + '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 });
+  const fmtMoney = n => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const localDate = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+  const isoLocal = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const STATUS_NAMES = { single: 'Single', mfj: 'Married filing jointly', mfs: 'Married filing separately', hoh: 'Head of household' };
+
+  if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+  // ---------- projection ----------
+  function compute() {
+    const pd = $('payDate').value ? localDate($('payDate').value) : new Date();
+    const leftRaw = $('left').value.trim();
+    const r = Tax.project({
+      year: Tax.yearFor(pd), status: $('status').value, freq: $('freq').value, payDate: pd,
+      left: leftRaw === '' ? undefined : Math.round(num('left')),
+      ytdWages: num('ytdWages'), ytdFit: num('ytdFit'), curWages: num('curWages'), curFit: num('curFit'),
+      oneOff: num('oneOff'), futureBonus: num('futureBonus'), kids: num('kids'), otherDeps: num('otherDeps'),
+      otherIncome: num('otherIncome'), itemized: num('itemized'), spouseWages: num('spouseWages'),
+      spouseFit: num('spouseFit'), priorTax: num('priorTax'), priorAgi: num('priorAgi'),
+    });
+    render(r);
+  }
+
+  function render(r) {
+    const owe = r.gap > 0.5, refund = r.gap < -0.5;
+    $('headline').innerHTML = owe ? `On track to owe <em>${usd(r.gap)}</em>` : refund ? `On track for a <em>${usd(-r.gap)}</em> refund` : 'Right on target';
+    $('subline').textContent = `Tax year ${r.year} · ${STATUS_NAMES[r.status]} · ${r.left} paycheck${r.left === 1 ? '' : 's'} left`;
+
+    // Scale
+    const max = Math.max(r.tax, r.withheld, 1) * 1.18;
+    const pct = v => Math.min(100, Math.max(0, v / max * 100));
+    const safeStart = Math.min(r.safeTarget, Math.max(0, r.tax - 1000));
+    $('scale').innerHTML =
+      `<div class="track"></div>` +
+      `<div class="safe" style="left:${pct(safeStart)}%;right:0"></div>` +
+      `<div class="tick" style="left:${pct(r.tax)}%"><span>Your tax ${usd(r.tax)}</span></div>` +
+      `<div class="ptr" style="left:${pct(r.withheld)}%"><i></i><span>Withheld ${usd(r.withheld)}</span></div>` +
+      `<div class="ticks0">$0</div>`;
+    // Keep end labels on screen
+    for (const s of $('scale').querySelectorAll('.tick span,.ptr span')) {
+      const p = parseFloat(s.parentElement.style.left);
+      s.style.transform = p > 80 ? 'translateX(-100%)' : p < 12 ? 'none' : 'translateX(-50%)';
+    }
+
+    // Action
+    if (r.left === 0) {
+      $('actAmt').textContent = owe ? usd(r.gap) : '$0';
+      $('actText').textContent = owe ? 'No paychecks left this year to fix it. Pay the IRS directly, or set aside this amount.' : 'No paychecks left this year. Nothing to change.';
+      $('actSmall').textContent = '';
+    } else if (owe) {
+      $('actAmt').textContent = `+${usd(r.perCheck)}`;
+      $('actText').textContent = 'per paycheck on W-4 Step 4(c), extra withholding, to break even.';
+      $('actSmall').textContent = r.safe
+        ? 'You already meet the safe harbor, so you would owe this in April but no penalty.'
+        : `Just to avoid the underpayment penalty: +${usd(Math.ceil(r.perCheckSafe))} per paycheck.`;
+    } else if (refund) {
+      $('actAmt').textContent = `−${usd(-r.perCheck)}`;
+      $('actText').textContent = 'per paycheck you could take home instead. Lower W-4 Step 4(c), or add to Step 3 or 4(b).';
+      $('actSmall').textContent = 'Keeping a small cushion is reasonable if your pay changes during the year.';
+    } else {
+      $('actAmt').textContent = '$0';
+      $('actText').textContent = 'No W-4 change needed.';
+      $('actSmall').textContent = '';
+    }
+    $('leftHint').textContent = `(we count ${Tax.paychecksLeft($('payDate').value ? localDate($('payDate').value) : new Date(), $('freq').value)} from your pay date)`;
+
+    const rows = [
+      ['Your taxable pay, projected', usd(r.wages)],
+      r.status === 'mfj' && num('spouseWages') ? ["Spouse's taxable pay", usd(num('spouseWages'))] : null,
+      num('otherIncome') ? ['Other income', usd(num('otherIncome'))] : null,
+      [r.usedStd ? 'Standard deduction' : 'Itemized deductions', '−' + usd(r.deduction)],
+      ['Taxable income', usd(r.taxable)],
+      ['Tax before credits', usd(r.before)],
+      r.credits ? ['Credits', '−' + usd(r.credits)] : null,
+      ['Your federal income tax', usd(r.tax), 'tot'],
+      ['Withholding, projected', usd(r.withheld), 'tot'],
+      ['Top bracket', Math.round(r.marginal * 100) + '%'],
+    ].filter(Boolean);
+    $('rows').innerHTML = rows.map(([a, b, c]) => `<div class="${c || ''}"><span>${a}</span><span>${b}</span></div>`).join('');
+    for (const el of document.querySelectorAll('.spouse')) el.style.display = r.status === 'mfj' ? '' : 'none';
+  }
+
+  document.querySelectorAll('input:not([type=file]):not(#hideWords),select').forEach(el => el.addEventListener('input', () => { el.classList.remove('from'); compute(); }));
+  document.querySelectorAll('select').forEach(el => el.addEventListener('change', compute));
+
+  // ---------- upload ----------
+  let pages = null, boxes = [], history = [];
+  const drop = $('drop'), file = $('file');
+  drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); if (e.dataTransfer.files[0]) handle(e.dataTransfer.files[0]); });
+  file.addEventListener('change', () => { if (file.files[0]) handle(file.files[0]); });
+
+  function setStatus(msg, err) { const s = $('status'); s.textContent = msg; s.classList.toggle('err', !!err); }
+
+  async function handle(f) {
+    $('out').innerHTML = ''; $('saveStatus').textContent = '';
+    const isPdf = /pdf/i.test(f.type) || /\.pdf$/i.test(f.name);
+    try {
+      setStatus('Reading your paystub…');
+      if (isPdf) {
+        if (!window.pdfjsLib) throw new Error('The PDF reader did not load. Check your connection and reload.');
+        pages = await Stub.loadPdf(await f.arrayBuffer());
+        fill(Stub.extract(pages));
+      } else if (/image\//.test(f.type)) {
+        pages = await Stub.loadImage(f);
+        setStatus('Images can be blacked out by hand below, but we can only read numbers from PDFs. Type your numbers in.', true);
+      } else throw new Error('Please use a PDF, PNG or JPG.');
+      redetect();
+    } catch (e) {
+      console.error(e);
+      setStatus(/password/i.test(e.message || e.name) ? 'This PDF is password protected. Open it, print it to a new PDF, and try again.' : (e.message || 'Could not read that file.'), true);
+    }
+  }
+
+  function fill(found) {
+    const map = {
+      payDate: found.payDate && isoLocal(found.payDate.v), freq: found.freq?.v,
+      curWages: found.fedTaxableCur?.v, ytdWages: found.fedTaxableYtd?.v,
+      curFit: found.fitCur?.v, ytdFit: found.fitYtd?.v, oneOff: found.bonusCur?.v,
+    };
+    let got = 0;
+    for (const [id, v] of Object.entries(map)) {
+      const tag = document.querySelector(`.tag[data-f="${id}"]`);
+      if (tag) tag.textContent = '';
+      $(id).classList.remove('from');
+      if (v == null || v === '') {
+        // A new stub replaces the old one: don't keep numbers from a previous file.
+        if (id === 'oneOff') $(id).value = '0';
+        else if (id !== 'freq') $(id).value = '';
+        continue;
+      }
+      $(id).value = typeof v === 'number' ? fmtMoney(v) : v;
+      $(id).classList.add('from');
+      if (tag) tag.textContent = 'from stub';
+      got++;
+    }
+    $('left').value = '';
+    const missing = ['curWages', 'curFit', 'ytdWages', 'ytdFit', 'payDate'].filter(k => map[k] == null);
+    const names = { curWages: 'taxable pay this check', curFit: 'tax withheld this check', ytdWages: 'taxable pay year to date', ytdFit: 'tax withheld year to date', payDate: 'pay date' };
+    setStatus(missing.length
+      ? `Found ${got} of 7 numbers. Couldn't find ${missing.map(k => names[k]).join(', ')}: type ${missing.length > 1 ? 'them' : 'it'} in. Check the orange fields against your stub.`
+      : 'Found your numbers. Check the orange fields against your stub.', missing.length > 2);
+    const notes = [];
+    if (found.fedTaxableCur?.how === 'derived' || found.fedTaxableYtd?.how === 'derived')
+      notes.push('Your stub doesn\'t list federal taxable pay, so we used gross pay minus pre-tax deductions (401(k), HSA, health premiums). If your stub shows a "federal taxable" amount, use that.');
+    if (found.bonusCur) notes.push(`This check seems to include ${usd(found.bonusCur.v, true)} of bonus or stock pay. We leave it out of future checks.`);
+    $('derivedNote').innerHTML = notes.map(n => `<p class="warn"></p>`).join('');
+    [...$('derivedNote').children].forEach((p, i) => p.textContent = notes[i]);
+    $('sampleNote').style.display = 'none';
+    compute();
+  }
+
+  // ---------- redaction ----------
+  const CATS = { ssn: 'Social Security numbers', account: 'Account and long ID numbers', id: 'Employee and company IDs', name: 'Names', address: 'Addresses', words: 'Your words', manual: 'Boxes you drew' };
+  const catOn = Object.fromEntries(Object.keys(CATS).map(k => [k, true]));
+
+  function redetect() {
+    if (!pages) return;
+    const words = $('hideWords').value.split(',');
+    const manual = boxes.map(bs => (bs || []).filter(b => b.cat === 'manual'));
+    boxes = Stub.detect(pages, words).map((bs, i) => bs.concat(manual[i] || []));
+    for (const bs of boxes) for (const b of bs) b.on = catOn[b.cat];
+    history = [];
+    buildPages(); drawAll(); chips();
+  }
+  $('hideWords').addEventListener('input', () => { clearTimeout(redetect.t); redetect.t = setTimeout(redetect, 250); });
+
+  function chips() {
+    const counts = {};
+    for (const bs of boxes) for (const b of bs) counts[b.cat] = (counts[b.cat] || 0) + 1;
+    const c = $('chips');
+    c.innerHTML = '';
+    for (const k of Object.keys(CATS)) {
+      if (!counts[k]) continue;
+      const lab = document.createElement('label');
+      lab.className = 'chip';
+      lab.innerHTML = `<input type="checkbox" ${catOn[k] ? 'checked' : ''}><span></span>`;
+      lab.querySelector('span').textContent = `${CATS[k]} (${counts[k]})`;
+      lab.querySelector('input').addEventListener('change', e => {
+        catOn[k] = e.target.checked;
+        for (const bs of boxes) for (const b of bs) if (b.cat === k) b.on = catOn[k];
+        drawAll();
+      });
+      c.appendChild(lab);
+    }
+    if (!Object.keys(counts).length && pages) c.innerHTML = '<span class="status">Nothing found automatically. Drag across anything you want hidden.</span>';
+  }
+
+  let views = [];
+  function buildPages() {
+    const holder = $('pages');
+    holder.innerHTML = '';
+    views = pages.map((p, i) => {
+      const cv = document.createElement('canvas');
+      cv.width = p.canvas.width; cv.height = p.canvas.height;
+      cv.setAttribute('aria-label', `Page ${i + 1} preview`);
+      holder.appendChild(cv);
+      wire(cv, i);
+      return cv;
+    });
+    for (const id of ['save', 'copy']) $(id).disabled = false;
+  }
+
+  function drawAll() { views.forEach((cv, i) => draw(cv, i)); $('undo').disabled = !history.length; }
+  function draw(cv, i, temp) {
+    const g = cv.getContext('2d');
+    g.drawImage(pages[i].canvas, 0, 0);
+    for (const b of boxes[i]) {
+      if (b.on) { g.fillStyle = '#000'; g.fillRect(b.x - 3, b.y - 3, b.w + 6, b.h + 6); }
+      else { g.setLineDash([6, 4]); g.lineWidth = 2; g.strokeStyle = '#ff4f00'; g.strokeRect(b.x - 3, b.y - 3, b.w + 6, b.h + 6); g.setLineDash([]); }
+    }
+    if (temp) { g.fillStyle = 'rgba(255,79,0,.35)'; g.fillRect(temp.x, temp.y, temp.w, temp.h); }
+  }
+
+  function wire(cv, i) {
+    let start = null, moved = false;
+    const pt = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * cv.width / r.width, y: (e.clientY - r.top) * cv.height / r.height }; };
+    const rect = (a, b) => ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) });
+    cv.addEventListener('pointerdown', e => { start = pt(e); moved = false; cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener('pointermove', e => { if (!start) return; const p = pt(e); if (Math.hypot(p.x - start.x, p.y - start.y) > 8) moved = true; if (moved) draw(cv, i, rect(start, p)); });
+    cv.addEventListener('pointerup', e => {
+      if (!start) return;
+      const p = pt(e);
+      if (moved) {
+        const r = rect(start, p);
+        if (r.w > 6 && r.h > 6) { const b = { ...r, x: r.x + 3, y: r.y + 3, w: r.w - 6, h: r.h - 6, cat: 'manual', on: true }; boxes[i].push(b); history.push({ add: b, i }); }
+      } else {
+        const hit = [...boxes[i]].reverse().find(b => p.x >= b.x - 4 && p.x <= b.x + b.w + 4 && p.y >= b.y - 4 && p.y <= b.y + b.h + 4);
+        if (hit) { hit.on = !hit.on; history.push({ toggle: hit }); }
+      }
+      start = null; drawAll(); chips();
+    });
+  }
+
+  $('undo').addEventListener('click', () => {
+    const h = history.pop();
+    if (!h) return;
+    if (h.add) boxes[h.i] = boxes[h.i].filter(b => b !== h.add);
+    if (h.toggle) h.toggle.on = !h.toggle.on;
+    drawAll(); chips();
+  });
+
+  const toBlob = cv => new Promise(ok => cv.toBlob(ok, 'image/png'));
+  function showOut(blob) {
+    const url = URL.createObjectURL(blob);
+    $('out').innerHTML = '<p class="status">Your blacked-out copy. On a phone, press and hold it to save.</p><img alt="Blacked-out paystub">';
+    $('out').querySelector('img').src = url;
+  }
+
+  let downloads = null;
+  (async () => { try { downloads = await window.claude?.use?.('downloads'); } catch (e) { downloads = null; } })();
+
+  $('save').addEventListener('click', async () => {
+    const blob = await toBlob(Stub.flatten(pages, boxes));
+    showOut(blob);
+    if (!downloads && window.top === window) {
+      // Standalone website: a normal browser download works.
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = 'paystub-blacked-out.png';
+      document.body.appendChild(a); a.click(); a.remove();
+      $('saveStatus').textContent = 'Saved to your downloads.'; return;
+    }
+    if (!downloads) { $('saveStatus').textContent = 'Saving files isn\'t available here. Right-click or press and hold the image below to save it.'; return; }
+    try { await downloads.save({ filename: 'paystub-blacked-out.png', data: blob }); $('saveStatus').textContent = 'Saved.'; }
+    catch (e) { $('saveStatus').textContent = e?.code === 'declined' ? 'Not saved.' : 'Couldn\'t save here. Right-click or press and hold the image below to save it.'; }
+  });
+
+  $('copy').addEventListener('click', async () => {
+    const blob = await toBlob(Stub.flatten(pages, boxes));
+    showOut(blob);
+    try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); $('saveStatus').textContent = 'Copied. Paste it wherever you need it.'; }
+    catch (e) { $('saveStatus').textContent = 'Copying images isn\'t allowed here. Right-click or press and hold the image below instead.'; }
+  });
+
+  compute();
+}
