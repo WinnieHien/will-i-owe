@@ -10,8 +10,11 @@
   if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
   // ---------- projection ----------
+  let leftManual = false;
   function compute() {
     const pd = $('payDate').value ? localDate($('payDate').value) : new Date();
+    const auto = Tax.paychecksLeft(pd, $('freq').value);
+    if (!leftManual) $('left').value = String(auto);
     const leftRaw = $('left').value.trim();
     const r = Tax.project({
       year: Tax.yearFor(pd), status: $('status').value, freq: $('freq').value, payDate: pd,
@@ -65,7 +68,9 @@
       $('actText').textContent = 'No W-4 change needed.';
       $('actSmall').textContent = '';
     }
-    $('leftHint').textContent = `(we count ${Tax.paychecksLeft($('payDate').value ? localDate($('payDate').value) : new Date(), $('freq').value)} from your pay date)`;
+    const autoLeft = Tax.paychecksLeft($('payDate').value ? localDate($('payDate').value) : new Date(), $('freq').value);
+    $('leftTag').textContent = leftManual ? 'edited' : 'auto';
+    $('leftHint').innerHTML = leftManual ? `We count ${autoLeft} from your pay date. <a href="#" id="leftReset">Use ${autoLeft}</a>` : 'Counted from your pay date. Change it if it\'s wrong.';
 
     const rows = [
       ['Your taxable pay, projected', usd(r.wages)],
@@ -83,7 +88,7 @@
     for (const el of document.querySelectorAll('.spouse')) el.style.display = r.status === 'mfj' ? '' : 'none';
   }
 
-  document.querySelectorAll('input:not([type=file]):not(#hideWords),select').forEach(el => el.addEventListener('input', () => { el.classList.remove('from'); compute(); }));
+  document.querySelectorAll('input:not([type=file]):not(#hideWords),select').forEach(el => el.addEventListener('input', () => { el.classList.remove('from'); if (el.id === 'left') leftManual = el.value.trim() !== ''; compute(); }));
   document.querySelectorAll('select').forEach(el => el.addEventListener('change', compute));
 
   // ---------- upload ----------
@@ -138,7 +143,7 @@
       if (tag) tag.textContent = 'from stub';
       got++;
     }
-    $('left').value = '';
+    leftManual = false;
     const missing = ['curWages', 'curFit', 'ytdWages', 'ytdFit', 'payDate'].filter(k => map[k] == null);
     const names = { curWages: 'taxable pay this check', curFit: 'tax withheld this check', ytdWages: 'taxable pay year to date', ytdFit: 'tax withheld year to date', payDate: 'pay date' };
     setStatus(missing.length
@@ -276,5 +281,6 @@
     catch (e) { $('saveStatus').textContent = 'Copying images isn\'t allowed here. Right-click or press and hold the image below instead.'; }
   });
 
+  document.addEventListener('click', e => { if (e.target.id === 'leftReset') { e.preventDefault(); leftManual = false; compute(); } });
   compute();
 }

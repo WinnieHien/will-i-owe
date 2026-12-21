@@ -125,6 +125,7 @@ footer a{color:inherit}
         <div><label for="payDate">Pay date <span class="tag" data-f="payDate"></span></label><input id="payDate" type="date" value="2027-01-08"></div>
         <div><label for="freq">How often you're paid <span class="tag" data-f="freq"></span></label>
           <select id="freq"><option value="weekly">Weekly</option><option value="biweekly" selected>Every two weeks</option><option value="semimonthly">Twice a month</option><option value="monthly">Monthly</option></select></div>
+        <div><label for="left">Paychecks left this year <span class="tag" id="leftTag"></span><br><span class="hint" id="leftHint"></span></label><input id="left" inputmode="numeric"></div>
         <div><label for="curWages">Federal taxable pay, this check <span class="tag" data-f="curWages"></span></label><input id="curWages" inputmode="decimal" value="5,000.00"></div>
         <div><label for="curFit">Federal tax withheld, this check <span class="tag" data-f="curFit"></span></label><input id="curFit" inputmode="decimal" value="600.00"></div>
         <div><label for="ytdWages">Federal taxable pay, year to date <span class="tag" data-f="ytdWages"></span></label><input id="ytdWages" inputmode="decimal" value="5,000.00"></div>
@@ -132,11 +133,10 @@ footer a{color:inherit}
       </div>
       <div id="derivedNote"></div>
       <details>
-        <summary>Bonuses, RSUs and paychecks left</summary>
+        <summary>Bonuses and RSUs</summary>
         <div class="grid" style="margin-top:10px">
           <div><label for="oneOff">One-time pay on this check <span class="tag" data-f="oneOff"></span><br><span class="hint">Bonus or RSU, so we don't repeat it</span></label><input id="oneOff" inputmode="decimal" value="0"></div>
           <div><label for="futureBonus">Bonuses or vests still expected <br><span class="hint">Withheld at the flat 22%</span></label><input id="futureBonus" inputmode="decimal" value="0"></div>
-          <div class="full"><label for="left">Paychecks left this year <span class="hint" id="leftHint"></span></label><input id="left" inputmode="numeric" placeholder="Worked out from pay date"></div>
         </div>
       </details>
     </section>
