@@ -19,7 +19,8 @@
     const r = Tax.project({
       year: Tax.yearFor(pd), status: $('status').value, freq: $('freq').value, payDate: pd,
       left: leftRaw === '' ? undefined : Math.round(num('left')),
-      ytdWages: num('ytdWages'), ytdFit: num('ytdFit'), curWages: num('curWages'), curFit: num('curFit'),
+      ytdWages: Math.max(0, num('grossYtd') - num('pretaxYtd')), ytdFit: num('ytdFit'),
+      curWages: Math.max(0, num('grossCur') - num('pretaxCur')), curFit: num('curFit'),
       oneOff: num('oneOff'), futureBonus: num('futureBonus'), kids: num('kids'), otherDeps: num('otherDeps'),
       otherIncome: num('otherIncome'), itemized: num('itemized'), spouseWages: num('spouseWages'),
       spouseFit: num('spouseFit'), priorTax: num('priorTax'), priorAgi: num('priorAgi'),
@@ -122,9 +123,20 @@
   }
 
   function fill(found) {
+    // Gross and pre-tax come straight off the stub. If it only prints federal taxable pay,
+    // back the pre-tax amount out of gross, or enter taxable pay as gross with no deductions.
+    const split = (gross, pretax, taxable) => {
+      if (taxable != null && taxable.how !== 'derived') {
+        return gross ? [gross.v, Math.max(0, round2(gross.v - taxable.v))] : [taxable.v, 0];
+      }
+      return gross ? [gross.v, pretax?.v ?? 0] : [undefined, undefined];
+    };
+    const round2 = n => Math.round(n * 100) / 100;
+    const [gc, pc] = split(found.grossCur, found.pretaxCur, found.fedTaxableCur);
+    const [gy, py] = split(found.grossYtd, found.pretaxYtd, found.fedTaxableYtd);
     const map = {
       payDate: found.payDate && isoLocal(found.payDate.v), freq: found.freq?.v,
-      curWages: found.fedTaxableCur?.v, ytdWages: found.fedTaxableYtd?.v,
+      grossCur: gc, pretaxCur: pc, grossYtd: gy, pretaxYtd: py,
       curFit: found.fitCur?.v, ytdFit: found.fitYtd?.v, oneOff: found.bonusCur?.v,
     };
     let got = 0;
@@ -135,6 +147,7 @@
       if (v == null || v === '') {
         // A new stub replaces the old one: don't keep numbers from a previous file.
         if (id === 'oneOff') $(id).value = '0';
+        else if (id === 'pretaxCur' || id === 'pretaxYtd') $(id).value = '0';
         else if (id !== 'freq') $(id).value = '';
         continue;
       }
@@ -144,14 +157,16 @@
       got++;
     }
     leftManual = false;
-    const missing = ['curWages', 'curFit', 'ytdWages', 'ytdFit', 'payDate'].filter(k => map[k] == null);
-    const names = { curWages: 'taxable pay this check', curFit: 'tax withheld this check', ytdWages: 'taxable pay year to date', ytdFit: 'tax withheld year to date', payDate: 'pay date' };
+    const missing = ['grossCur', 'curFit', 'grossYtd', 'ytdFit', 'payDate'].filter(k => map[k] == null);
+    const names = { grossCur: 'gross pay this check', curFit: 'tax withheld this check', grossYtd: 'gross pay year to date', ytdFit: 'tax withheld year to date', payDate: 'pay date' };
     setStatus(missing.length
-      ? `Found ${got} of 7 numbers. Couldn't find ${missing.map(k => names[k]).join(', ')}: type ${missing.length > 1 ? 'them' : 'it'} in. Check the orange fields against your stub.`
+      ? `Found ${5 - missing.length} of 5 numbers. Couldn't find ${missing.map(k => names[k]).join(', ')}: type ${missing.length > 1 ? 'them' : 'it'} in. Check the orange fields against your stub.`
       : 'Found your numbers. Check the orange fields against your stub.', missing.length > 2);
     const notes = [];
-    if (found.fedTaxableCur?.how === 'derived' || found.fedTaxableYtd?.how === 'derived')
-      notes.push('Your stub doesn\'t list federal taxable pay, so we used gross pay minus pre-tax deductions (401(k), HSA, health premiums). If your stub shows a "federal taxable" amount, use that.');
+    if (found.fedTaxableCur && found.fedTaxableCur.how !== 'derived' && !found.grossCur)
+      notes.push('Your stub lists federal taxable pay but not gross pay, so we entered it as gross pay with no pre-tax deductions. The result is the same.');
+    else if (found.pretaxCur || found.pretaxYtd)
+      notes.push('We added up the pre-tax deductions (401(k), HSA, health premiums) on your stub. Check the totals.');
     if (found.bonusCur) notes.push(`This check seems to include ${usd(found.bonusCur.v, true)} of bonus or stock pay. We leave it out of future checks.`);
     $('derivedNote').innerHTML = notes.map(n => `<p class="warn"></p>`).join('');
     [...$('derivedNote').children].forEach((p, i) => p.textContent = notes[i]);

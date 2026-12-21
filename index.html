@@ -126,9 +126,11 @@ footer a{color:inherit}
         <div><label for="freq">How often you're paid <span class="tag" data-f="freq"></span></label>
           <select id="freq"><option value="weekly">Weekly</option><option value="biweekly" selected>Every two weeks</option><option value="semimonthly">Twice a month</option><option value="monthly">Monthly</option></select></div>
         <div><label for="left">Paychecks left this year <span class="tag" id="leftTag"></span><br><span class="hint" id="leftHint"></span></label><input id="left" inputmode="numeric"></div>
-        <div><label for="curWages">Federal taxable pay, this check <span class="tag" data-f="curWages"></span></label><input id="curWages" inputmode="decimal" value="5,000.00"></div>
+        <div><label for="grossCur">Gross pay, this check <span class="tag" data-f="grossCur"></span></label><input id="grossCur" inputmode="decimal" value="5,000.00"></div>
+        <div><label for="pretaxCur">Pre-tax deductions, this check <span class="tag" data-f="pretaxCur"></span><br><span class="hint">401(k), HSA, health premiums</span></label><input id="pretaxCur" inputmode="decimal" value="0"></div>
         <div><label for="curFit">Federal tax withheld, this check <span class="tag" data-f="curFit"></span></label><input id="curFit" inputmode="decimal" value="600.00"></div>
-        <div><label for="ytdWages">Federal taxable pay, year to date <span class="tag" data-f="ytdWages"></span></label><input id="ytdWages" inputmode="decimal" value="5,000.00"></div>
+        <div><label for="grossYtd">Gross pay, year to date <span class="tag" data-f="grossYtd"></span></label><input id="grossYtd" inputmode="decimal" value="5,000.00"></div>
+        <div><label for="pretaxYtd">Pre-tax deductions, year to date <span class="tag" data-f="pretaxYtd"></span><br><span class="hint">401(k), HSA, health premiums</span></label><input id="pretaxYtd" inputmode="decimal" value="0"></div>
         <div><label for="ytdFit">Federal tax withheld, year to date <span class="tag" data-f="ytdFit"></span></label><input id="ytdFit" inputmode="decimal" value="600.00"></div>
       </div>
       <div id="derivedNote"></div>
