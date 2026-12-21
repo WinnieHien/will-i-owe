@@ -76,6 +76,20 @@
     return 0;
   }
 
+  // Total paychecks in the calendar year of payDate, counting payDate's own cadence backward and forward.
+  function paychecksInYear(payDate, freq) {
+    const d = payDate instanceof Date ? payDate : new Date(payDate);
+    if (isNaN(d)) return 0;
+    if (freq === 'semimonthly') return 24;
+    if (freq === 'monthly') return 12;
+    if (freq !== 'weekly' && freq !== 'biweekly') return 0;
+    const step = freq === 'weekly' ? 7 : 14, y = d.getFullYear();
+    const day = Date.UTC(y, d.getMonth(), d.getDate());
+    const back = Math.floor((day - Date.UTC(y, 0, 1)) / 86400000 / step);
+    const fwd = Math.floor((Date.UTC(y, 11, 31) - day) / 86400000 / step);
+    return back + 1 + fwd;
+  }
+
   function yearFor(date) {
     const y = new Date(date).getFullYear();
     if (YEARS[y]) return y;
@@ -134,7 +148,7 @@
     };
   }
 
-  const api = { YEARS, RATES, PERIODS, SUPPLEMENTAL_RATE, bracketTax, bracketRows, marginalRate, paychecksLeft, yearFor, project };
+  const api = { YEARS, RATES, PERIODS, SUPPLEMENTAL_RATE, bracketTax, bracketRows, marginalRate, paychecksLeft, paychecksInYear, yearFor, project };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Tax = api;
 })(this);

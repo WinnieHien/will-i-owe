@@ -12,8 +12,25 @@
   // ---------- projection ----------
   let leftManual = false;
   const openCalc = new Set();
+  let spouseDateSet = false, spouseFreqSet = false, spouseChecksManual = false;
+
+  // Spouse's year, projected from one paystub: same amount every paycheck, counted from their pay date.
+  function spouseYear() {
+    if ($('status').value !== 'mfj') return { wages: 0, fit: 0, n: 0, per: 0, perFit: 0 };
+    if (!spouseDateSet) $('spouseDate').value = $('payDate').value;
+    if (!spouseFreqSet) $('spouseFreq').value = $('freq').value;
+    const d = $('spouseDate').value ? localDate($('spouseDate').value) : new Date();
+    const auto = Tax.paychecksInYear(d, $('spouseFreq').value);
+    if (!spouseChecksManual) $('spouseChecks').value = String(auto);
+    $('spouseChecksTag').textContent = spouseChecksManual ? 'edited' : 'auto';
+    $('spouseChecksHint').innerHTML = spouseChecksManual ? `We count ${auto} from their pay date. <a href="#" id="spouseChecksReset">Use ${auto}</a>` : 'Counted from their pay date. Change it if it\'s wrong.';
+    const n = Math.max(0, Math.round(num('spouseChecks')));
+    const per = Math.max(0, num('spouseGross') - num('spousePretax')), perFit = num('spouseFitCur');
+    return { wages: per * n, fit: perFit * n, n, per, perFit };
+  }
   function compute() {
     const pd = $('payDate').value ? localDate($('payDate').value) : new Date();
+    const sp = spouseYear();
     const auto = Tax.paychecksLeft(pd, $('freq').value);
     if (!leftManual) $('left').value = String(auto);
     const leftRaw = $('left').value.trim();
@@ -23,13 +40,13 @@
       ytdWages: Math.max(0, num('grossYtd') - num('pretaxYtd')), ytdFit: num('ytdFit'),
       curWages: Math.max(0, num('grossCur') - num('pretaxCur')), curFit: num('curFit'),
       oneOff: num('oneOff'), futureBonus: num('futureBonus'), kids: num('kids'), otherDeps: num('otherDeps'),
-      otherIncome: num('otherIncome'), itemized: num('itemized'), spouseWages: num('spouseWages'),
-      spouseFit: num('spouseFit'), priorTax: num('priorTax'), priorAgi: num('priorAgi'),
+      otherIncome: num('otherIncome'), itemized: num('itemized'), spouseWages: sp.wages,
+      spouseFit: sp.fit, priorTax: num('priorTax'), priorAgi: num('priorAgi'),
     });
-    render(r);
+    render(r, sp);
   }
 
-  function render(r) {
+  function render(r, sp) {
     const owe = r.gap > 0.5, refund = r.gap < -0.5;
     $('headline').innerHTML = owe ? `On track to owe <em>${usd(r.gap)}</em>` : refund ? `On track for a <em>${usd(-r.gap)}</em> refund` : 'Right on target';
     $('subline').textContent = `Tax year ${r.year} · ${STATUS_NAMES[r.status]} · ${r.left} paycheck${r.left === 1 ? '' : 's'} left`;
@@ -77,13 +94,12 @@
     const ln = (a, b, cls) => `<div class="ln ${cls || ''}"><span>${a}</span><span>${b}</span></div>`;
     const more = (k, a, b, lines) =>
       `<details data-k="${k}"${openCalc.has(k) ? ' open' : ''}><summary><span>${a}</span><span>${b}</span></summary><div class="more">${lines.filter(Boolean).join('')}</div></details>`;
-    const spouseWages = r.status === 'mfj' ? num('spouseWages') : 0;
-    const spouseFit = r.status === 'mfj' ? num('spouseFit') : 0;
+    const spouseWages = sp.wages, spouseFit = sp.fit;
     const futureFit = num('futureBonus') * Tax.SUPPLEMENTAL_RATE;
     const rows = [
       more('income', 'Adjusted gross income', usd(r.agi), [
         ln('Your taxable pay, projected', usd(r.wages)),
-        spouseWages ? ln("Spouse's taxable pay", usd(spouseWages)) : '',
+        spouseWages ? ln(`Spouse's taxable pay, ${sp.n} paychecks at ${usd(sp.per, true)}`, usd(spouseWages)) : '',
         num('otherIncome') ? ln('Other income', usd(num('otherIncome'))) : '',
       ]),
       ln(r.usedStd ? 'Standard deduction' : 'Itemized deductions', '−' + usd(r.deduction)),
@@ -96,7 +112,7 @@
         ln('Withheld so far this year', usd(num('ytdFit'))),
         r.left ? ln(`${r.left} more paycheck${r.left === 1 ? '' : 's'} at ${usd(r.regFit, true)}`, usd(r.regFit * r.left)) : '',
         futureFit ? ln('Bonuses or vests still expected, at 22%', usd(futureFit)) : '',
-        spouseFit ? ln("Spouse's withholding", usd(spouseFit)) : '',
+        spouseFit ? ln(`Spouse's withholding, ${sp.n} paychecks at ${usd(sp.perFit, true)}`, usd(spouseFit)) : '',
       ]),
       ln('Top bracket', Math.round(r.marginal * 100) + '%'),
     ];
@@ -104,7 +120,7 @@
     for (const el of document.querySelectorAll('.spouse')) el.style.display = r.status === 'mfj' ? '' : 'none';
   }
 
-  document.querySelectorAll('input:not([type=file]):not(#hideWords),select').forEach(el => el.addEventListener('input', () => { el.classList.remove('from'); if (el.id === 'left') leftManual = el.value.trim() !== ''; compute(); }));
+  document.querySelectorAll('input:not([type=file]):not(#hideWords),select').forEach(el => el.addEventListener('input', () => { el.classList.remove('from'); if (el.id === 'left') leftManual = el.value.trim() !== ''; if (el.id === 'spouseDate') spouseDateSet = el.value !== ''; if (el.id === 'spouseFreq') spouseFreqSet = true; if (el.id === 'spouseChecks') spouseChecksManual = el.value.trim() !== ''; compute(); }));
   document.querySelectorAll('select').forEach(el => el.addEventListener('change', compute));
 
   // ---------- upload ----------
@@ -312,6 +328,6 @@
   });
 
   $('rows').addEventListener('toggle', e => { const k = e.target.dataset && e.target.dataset.k; if (k) e.target.open ? openCalc.add(k) : openCalc.delete(k); }, true);
-  document.addEventListener('click', e => { if (e.target.id === 'leftReset') { e.preventDefault(); leftManual = false; compute(); } });
+  document.addEventListener('click', e => { if (e.target.id === 'leftReset') { e.preventDefault(); leftManual = false; compute(); } if (e.target.id === 'spouseChecksReset') { e.preventDefault(); spouseChecksManual = false; compute(); } });
   compute();
 }

@@ -56,6 +56,7 @@ main{padding:28px 0 40px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
 .grid .full{grid-column:1/-1}
 .tbl{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:8px 12px;align-items:center;margin-top:18px}
+.tbl.one{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
 .tbl .rh{font-size:13px;font-weight:600;color:var(--mute)}
 .tbl .ch{font-size:13px;font-weight:600;color:var(--mute);padding-left:2px}
 .tbl .rl{font-size:14px;font-weight:500}
@@ -180,8 +181,27 @@ footer a{color:inherit}
           <select id="status"><option value="single" selected>Single</option><option value="mfj">Married filing jointly</option><option value="mfs">Married filing separately</option><option value="hoh">Head of household</option></select></div>
         <div><label for="kids">Children under 17</label><input id="kids" inputmode="numeric" value="0"></div>
         <div><label for="otherDeps">Other dependents</label><input id="otherDeps" inputmode="numeric" value="0"></div>
-        <div class="spouse"><label for="spouseWages">Spouse's taxable pay, full year</label><input id="spouseWages" inputmode="decimal" value="0"></div>
-        <div class="spouse"><label for="spouseFit">Spouse's tax withheld, full year</label><input id="spouseFit" inputmode="decimal" value="0"></div>
+      </div>
+      <div class="spouse">
+        <div class="tbl one">
+          <div class="rh">Spouse's latest paystub</div><div class="ch">Current</div>
+          <div class="rl">Gross Pay</div>
+          <input id="spouseGross" inputmode="decimal" value="0" aria-label="Spouse Gross Pay, Current">
+          <div class="rl">Pre Tax Deductions<span class="hint">401(k), HSA, medical. Use the Total row.</span></div>
+          <input id="spousePretax" inputmode="decimal" value="0" aria-label="Spouse Pre Tax Deductions, Current">
+          <div class="rl">Federal Withholding<span class="hint">Only this line.</span></div>
+          <input id="spouseFitCur" inputmode="decimal" value="0" aria-label="Spouse Federal Withholding, Current">
+        </div>
+        <p class="hint" style="margin:8px 0 0">We don't need their year to date. We assume each paycheck is the same amount and count them for the year.</p>
+        <div class="grid" style="margin-top:12px">
+          <div><label for="spouseDate">Spouse's pay date</label><input id="spouseDate" type="date"></div>
+          <div><label for="spouseFreq">How often they're paid</label>
+            <select id="spouseFreq"><option value="weekly">Weekly</option><option value="biweekly" selected>Every two weeks</option><option value="semimonthly">Twice a month</option><option value="monthly">Monthly</option></select></div>
+          <div><label for="spouseChecks">Their paychecks this year <span class="tag" id="spouseChecksTag"></span></label><input id="spouseChecks" inputmode="numeric"></div>
+          <div class="sidehint"><span class="hint" id="spouseChecksHint"></span></div>
+        </div>
+      </div>
+      <div class="grid" style="margin-top:12px">
         <div><label for="otherIncome">Other income, no withholding <br><span class="hint">Interest, side work, gains</span></label><input id="otherIncome" inputmode="decimal" value="0"></div>
         <div><label for="itemized">Itemized deductions <br><span class="hint">Leave 0 for the standard deduction</span></label><input id="itemized" inputmode="decimal" value="0"></div>
       </div>
