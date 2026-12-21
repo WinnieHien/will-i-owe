@@ -102,7 +102,8 @@
     const rows = [
       more('income', 'Adjusted gross income', usd(r.agi), [
         ln('Your taxable wages <small>Gross pay minus pre-tax deductions, an estimate for the full year. Should match your W-2 Box 1 at year end.</small>', usd(r.wages)),
-        spouseWages ? ln(`Spouse's taxable wages, ${sp.n} paychecks at ${usd(sp.per, true)}`, usd(spouseWages)) : '',
+        spouseWages ? ln(`Spouse's taxable wages, ${sp.n} paychecks at ${usd(sp.per, true)}`, usd(spouseWages))
+          : r.status === 'mfj' ? ln("Spouse's taxable wages <small>Not entered yet. Add their paystub under Your household.</small>", usd(0)) : '',
         ...otherIncome().map(([label, v]) => ln(label, usd(v))),
       ]),
       ln(r.usedStd ? 'Standard deduction' : 'Itemized deductions', '−' + usd(r.deduction)),
