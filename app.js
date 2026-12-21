@@ -14,7 +14,7 @@
   const openCalc = new Set();
   const OTHER_INCOME = [['incInterest', 'Bank interest'], ['incDividends', 'Dividends'], ['incSideWork', 'Side work or freelance'], ['incGains', 'Capital gains'], ['incOther', 'Other income']];
   const otherIncome = () => OTHER_INCOME.map(([id, label]) => [label, num(id)]).filter(([, v]) => v);
-  let spouseDateSet = false, spouseFreqSet = false, spouseChecksManual = false;
+  let payDateSet = false, spouseDateSet = false, spouseFreqSet = false, spouseChecksManual = false;
 
   // Spouse's year, projected from one paystub: same amount every paycheck, counted from their pay date.
   function spouseYear() {
@@ -119,7 +119,7 @@
       ln('Your federal income tax', usd(r.tax), 'tot'),
       more('withheld', 'Withholding, projected', usd(r.withheld), [
         ln('Withheld so far this year', usd(num('ytdFit'))),
-        r.left ? ln(`${r.left} more paycheck${r.left === 1 ? '' : 's'} at ${usd(r.regFit, true)}`, usd(r.regFit * r.left)) : '',
+        ln(`${r.left} more paycheck${r.left === 1 ? '' : 's'} at ${usd(r.regFit, true)}`, usd(r.regFit * r.left)),
         futureFit ? ln('Bonuses or vests still expected, at 22%', usd(futureFit)) : '',
         spouseFit ? ln(`Spouse's withholding <small>${usd(sp.ytdF)} so far, plus ${sp.n} more at ${usd(sp.perFit, true)}</small>`, usd(spouseFit)) : '',
       ]),
@@ -129,7 +129,7 @@
     for (const el of document.querySelectorAll('.spouse')) el.style.display = r.status === 'mfj' ? '' : 'none';
   }
 
-  document.querySelectorAll('input:not([type=file]):not(#hideWords),select').forEach(el => el.addEventListener('input', () => { el.classList.remove('from'); if (el.id === 'left') leftManual = el.value.trim() !== ''; if (el.id === 'spouseDate') spouseDateSet = true; if (el.id === 'spouseFreq') spouseFreqSet = true; if (el.id === 'spouseChecks') spouseChecksManual = el.value.trim() !== ''; compute(); }));
+  document.querySelectorAll('input:not([type=file]):not(#hideWords),select').forEach(el => el.addEventListener('input', () => { el.classList.remove('from'); if (el.id === 'left') leftManual = el.value.trim() !== ''; if (el.id === 'payDate') payDateSet = el.value !== ''; if (el.id === 'spouseDate') spouseDateSet = true; if (el.id === 'spouseFreq') spouseFreqSet = true; if (el.id === 'spouseChecks') spouseChecksManual = el.value.trim() !== ''; compute(); }));
   document.querySelectorAll('select').forEach(el => el.addEventListener('change', compute));
   // A date box reads as empty while it's half typed, so only fall back to the pay date once they leave it blank.
   $('spouseDate').addEventListener('change', e => { if (e.target.value === '') { spouseDateSet = false; compute(); } });
@@ -199,6 +199,7 @@
       got++;
     }
     leftManual = false;
+    if (map.payDate) payDateSet = true;
     const missing = ['grossCur', 'curFit', 'grossYtd', 'ytdFit', 'payDate'].filter(k => map[k] == null);
     const names = { grossCur: 'Gross Pay (Current)', curFit: 'Federal Withholding (Current)', grossYtd: 'Gross Pay (YTD)', ytdFit: 'Federal Withholding (YTD)', payDate: 'pay date' };
     setStatus(missing.length
@@ -341,12 +342,11 @@
   // ---------- remember inputs in this browser ----------
   const STORE = 'willIOwe.inputs.v1';
   const fields = () => [...document.querySelectorAll('input:not([type=file]):not(#hideWords),select')].filter(el => el.id);
-  const flagged = { left: () => leftManual, spouseDate: () => spouseDateSet, spouseFreq: () => spouseFreqSet, spouseChecks: () => spouseChecksManual };
+  const flagged = { payDate: () => payDateSet, left: () => leftManual, spouseDate: () => spouseDateSet, spouseFreq: () => spouseFreqSet, spouseChecks: () => spouseChecksManual };
   function saveInputs() {
     try {
       const o = {};
       for (const el of fields()) {
-        if (el.id === 'payDate') continue; // pay date starts at today each visit
         if (flagged[el.id] && !flagged[el.id]()) continue; // still auto-calculated
         o[el.id] = el.value;
       }
@@ -358,7 +358,7 @@
       const o = JSON.parse(localStorage.getItem(STORE) || 'null');
       if (!o) return;
       for (const [id, v] of Object.entries(o)) { const el = $(id); if (el && typeof v === 'string') el.value = v; }
-      leftManual = 'left' in o; spouseDateSet = 'spouseDate' in o; spouseFreqSet = 'spouseFreq' in o; spouseChecksManual = 'spouseChecks' in o;
+      payDateSet = 'payDate' in o; leftManual = 'left' in o; spouseDateSet = 'spouseDate' in o; spouseFreqSet = 'spouseFreq' in o; spouseChecksManual = 'spouseChecks' in o;
       $('sampleNote').style.display = 'none';
     } catch (e) { /* ignore a bad saved value */ }
   }
