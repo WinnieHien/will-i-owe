@@ -129,8 +129,10 @@
     for (const el of document.querySelectorAll('.spouse')) el.style.display = r.status === 'mfj' ? '' : 'none';
   }
 
-  document.querySelectorAll('input:not([type=file]):not(#hideWords),select').forEach(el => el.addEventListener('input', () => { el.classList.remove('from'); if (el.id === 'left') leftManual = el.value.trim() !== ''; if (el.id === 'spouseDate') spouseDateSet = el.value !== ''; if (el.id === 'spouseFreq') spouseFreqSet = true; if (el.id === 'spouseChecks') spouseChecksManual = el.value.trim() !== ''; compute(); }));
+  document.querySelectorAll('input:not([type=file]):not(#hideWords),select').forEach(el => el.addEventListener('input', () => { el.classList.remove('from'); if (el.id === 'left') leftManual = el.value.trim() !== ''; if (el.id === 'spouseDate') spouseDateSet = true; if (el.id === 'spouseFreq') spouseFreqSet = true; if (el.id === 'spouseChecks') spouseChecksManual = el.value.trim() !== ''; compute(); }));
   document.querySelectorAll('select').forEach(el => el.addEventListener('change', compute));
+  // A date box reads as empty while it's half typed, so only fall back to the pay date once they leave it blank.
+  $('spouseDate').addEventListener('change', e => { if (e.target.value === '') { spouseDateSet = false; compute(); } });
 
   // ---------- upload ----------
   let pages = null, boxes = [], history = [];
