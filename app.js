@@ -100,8 +100,8 @@
     const futureFit = num('futureBonus') * Tax.SUPPLEMENTAL_RATE;
     const rows = [
       more('income', 'Adjusted gross income', usd(r.agi), [
-        ln('Your taxable pay, projected', usd(r.wages)),
-        spouseWages ? ln(`Spouse's taxable pay, ${sp.n} paychecks at ${usd(sp.per, true)}`, usd(spouseWages)) : '',
+        ln('Your W-2 wages (Box 1), projected', usd(r.wages)),
+        spouseWages ? ln(`Spouse's W-2 wages, ${sp.n} paychecks at ${usd(sp.per, true)}`, usd(spouseWages)) : '',
         ...otherIncome().map(([label, v]) => ln(label, usd(v))),
       ]),
       ln(r.usedStd ? 'Standard deduction' : 'Itemized deductions', '−' + usd(r.deduction)),
