@@ -11,6 +11,7 @@
 
   // ---------- projection ----------
   let leftManual = false;
+  const openCalc = new Set();
   function compute() {
     const pd = $('payDate').value ? localDate($('payDate').value) : new Date();
     const auto = Tax.paychecksLeft(pd, $('freq').value);
@@ -73,19 +74,33 @@
     $('leftTag').textContent = leftManual ? 'edited' : 'auto';
     $('leftHint').innerHTML = leftManual ? `We count ${autoLeft} from your pay date. <a href="#" id="leftReset">Use ${autoLeft}</a>` : 'Counted from your pay date. Change it if it\'s wrong.';
 
+    const ln = (a, b, cls) => `<div class="ln ${cls || ''}"><span>${a}</span><span>${b}</span></div>`;
+    const more = (k, a, b, lines) =>
+      `<details data-k="${k}"${openCalc.has(k) ? ' open' : ''}><summary><span>${a}</span><span>${b}</span></summary><div class="more">${lines.filter(Boolean).join('')}</div></details>`;
+    const spouseWages = r.status === 'mfj' ? num('spouseWages') : 0;
+    const spouseFit = r.status === 'mfj' ? num('spouseFit') : 0;
+    const futureFit = num('futureBonus') * Tax.SUPPLEMENTAL_RATE;
     const rows = [
-      ['Your taxable pay, projected', usd(r.wages)],
-      r.status === 'mfj' && num('spouseWages') ? ["Spouse's taxable pay", usd(num('spouseWages'))] : null,
-      num('otherIncome') ? ['Other income', usd(num('otherIncome'))] : null,
-      [r.usedStd ? 'Standard deduction' : 'Itemized deductions', '−' + usd(r.deduction)],
-      ['Taxable income', usd(r.taxable)],
-      ['Tax before credits', usd(r.before)],
-      r.credits ? ['Credits', '−' + usd(r.credits)] : null,
-      ['Your federal income tax', usd(r.tax), 'tot'],
-      ['Withholding, projected', usd(r.withheld), 'tot'],
-      ['Top bracket', Math.round(r.marginal * 100) + '%'],
-    ].filter(Boolean);
-    $('rows').innerHTML = rows.map(([a, b, c]) => `<div class="${c || ''}"><span>${a}</span><span>${b}</span></div>`).join('');
+      more('income', 'Adjusted gross income', usd(r.agi), [
+        ln('Your taxable pay, projected', usd(r.wages)),
+        spouseWages ? ln("Spouse's taxable pay", usd(spouseWages)) : '',
+        num('otherIncome') ? ln('Other income', usd(num('otherIncome'))) : '',
+      ]),
+      ln(r.usedStd ? 'Standard deduction' : 'Itemized deductions', '−' + usd(r.deduction)),
+      ln('Taxable income', usd(r.taxable)),
+      more('brackets', 'Tax before credits', usd(r.before), r.brackets.map(b =>
+        ln(`${Math.round(b.rate * 100)}% on ${usd(b.amount)} <small>(${usd(b.lo)} to ${b.hi === Infinity ? 'and up' : usd(b.hi)})</small>`, usd(b.tax)))),
+      r.credits ? ln('Credits', '−' + usd(r.credits)) : '',
+      ln('Your federal income tax', usd(r.tax), 'tot'),
+      more('withheld', 'Withholding, projected', usd(r.withheld), [
+        ln('Withheld so far this year', usd(num('ytdFit'))),
+        r.left ? ln(`${r.left} more paycheck${r.left === 1 ? '' : 's'} at ${usd(r.regFit, true)}`, usd(r.regFit * r.left)) : '',
+        futureFit ? ln('Bonuses or vests still expected, at 22%', usd(futureFit)) : '',
+        spouseFit ? ln("Spouse's withholding", usd(spouseFit)) : '',
+      ]),
+      ln('Top bracket', Math.round(r.marginal * 100) + '%'),
+    ];
+    $('rows').innerHTML = rows.filter(Boolean).join('');
     for (const el of document.querySelectorAll('.spouse')) el.style.display = r.status === 'mfj' ? '' : 'none';
   }
 
@@ -296,6 +311,7 @@
     catch (e) { $('saveStatus').textContent = 'Copying images isn\'t allowed here. Right-click or press and hold the image below instead.'; }
   });
 
+  $('rows').addEventListener('toggle', e => { const k = e.target.dataset && e.target.dataset.k; if (k) e.target.open ? openCalc.add(k) : openCalc.delete(k); }, true);
   document.addEventListener('click', e => { if (e.target.id === 'leftReset') { e.preventDefault(); leftManual = false; compute(); } });
   compute();
 }

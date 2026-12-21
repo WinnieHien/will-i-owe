@@ -76,6 +76,20 @@ button[disabled]{opacity:.45;cursor:default}
 .rows div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
 .rows div.tot{font-weight:600;border-bottom:0}
 .rows span:first-child{color:var(--mute)}
+.calc{margin-top:4px}
+.calc .ln,.calc summary{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;font-weight:400;min-height:0}
+.calc details{margin:0;padding:0;border:0}
+.calc summary{list-style:none;cursor:pointer}
+.calc summary::-webkit-details-marker{display:none}
+.calc .ln>span:first-child,.calc summary>span:first-child{color:var(--mute)}
+.calc .ln>span:first-child{padding-left:1.2em}
+.calc summary>span:first-child::before{content:"\25B8";display:inline-block;width:1.2em;transition:transform .15s}
+.calc details[open]>summary>span:first-child::before{transform:rotate(90deg)}
+.calc .more .ln{padding-left:1.2em;font-size:14px}
+.calc .more .ln>span:first-child{padding-left:1.2em}
+.calc .more small{color:var(--mute)}
+.calc .tot{font-weight:600;border-bottom:0}
+.calc .tot>span:first-child{color:var(--ink)}
 .warn{background:color-mix(in srgb,var(--acc) 12%,transparent);border-left:3px solid var(--acc);padding:8px 12px;border-radius:4px;font-size:14px;margin:10px 0 0}
 /* redact */
 #redact{margin-top:20px}
@@ -178,8 +192,10 @@ footer a{color:inherit}
           <div><label for="priorAgi">AGI last year <br><span class="hint">Form 1040 line 11</span></label><input id="priorAgi" inputmode="decimal" value="0"></div>
         </div>
       </details>
-      <h2 style="margin-top:20px;font-size:18px">How we got there</h2>
-      <div class="rows" id="rows"></div>
+      <details>
+        <summary>How we got there</summary>
+        <div class="calc" id="rows"></div>
+      </details>
     </section>
   </div>
 

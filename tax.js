@@ -42,6 +42,18 @@
     return tax;
   }
 
+  // One row per bracket the income reaches: rate, bracket start/end, income in it, tax on it.
+  function bracketRows(taxable, starts) {
+    const rows = [];
+    for (let i = 0; i < starts.length; i++) {
+      const lo = starts[i], hi = i + 1 < starts.length ? starts[i + 1] : Infinity;
+      if (taxable <= lo) break;
+      const amount = Math.min(taxable, hi) - lo;
+      rows.push({ rate: RATES[i], lo, hi, amount, tax: amount * RATES[i] });
+    }
+    return rows;
+  }
+
   function marginalRate(taxable, starts) {
     let r = RATES[0];
     for (let i = 0; i < starts.length; i++) if (taxable > starts[i]) r = RATES[i];
@@ -116,13 +128,13 @@
 
     return {
       year, status, left, wages, agi, deduction, usedStd: deduction === std, taxable,
-      before, credits, tax, withheld, withheldYou, gap, safeTarget, priorTarget, safe,
+      before, brackets: bracketRows(taxable, T.starts[status]), credits, tax, withheld, withheldYou, gap, safeTarget, priorTarget, safe,
       perCheck, perCheckSafe, marginal: marginalRate(taxable, T.starts[status]),
       regWages, regFit,
     };
   }
 
-  const api = { YEARS, RATES, PERIODS, SUPPLEMENTAL_RATE, bracketTax, marginalRate, paychecksLeft, yearFor, project };
+  const api = { YEARS, RATES, PERIODS, SUPPLEMENTAL_RATE, bracketTax, bracketRows, marginalRate, paychecksLeft, yearFor, project };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Tax = api;
 })(this);
