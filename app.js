@@ -12,6 +12,8 @@
   // ---------- projection ----------
   let leftManual = false;
   const openCalc = new Set();
+  const OTHER_INCOME = [['incInterest', 'Bank interest'], ['incDividends', 'Dividends'], ['incSideWork', 'Side work or freelance'], ['incGains', 'Capital gains'], ['incOther', 'Other income']];
+  const otherIncome = () => OTHER_INCOME.map(([id, label]) => [label, num(id)]).filter(([, v]) => v);
   let spouseDateSet = false, spouseFreqSet = false, spouseChecksManual = false;
 
   // Spouse's year, projected from one paystub: same amount every paycheck, counted from their pay date.
@@ -40,7 +42,7 @@
       ytdWages: Math.max(0, num('grossYtd') - num('pretaxYtd')), ytdFit: num('ytdFit'),
       curWages: Math.max(0, num('grossCur') - num('pretaxCur')), curFit: num('curFit'),
       oneOff: num('oneOff'), futureBonus: num('futureBonus'), kids: num('kids'), otherDeps: num('otherDeps'),
-      otherIncome: num('otherIncome'), itemized: num('itemized'), spouseWages: sp.wages,
+      otherIncome: otherIncome().reduce((t, [, v]) => t + v, 0), itemized: num('itemized'), spouseWages: sp.wages,
       spouseFit: sp.fit, priorTax: num('priorTax'), priorAgi: num('priorAgi'),
     });
     render(r, sp);
@@ -100,7 +102,7 @@
       more('income', 'Adjusted gross income', usd(r.agi), [
         ln('Your taxable pay, projected', usd(r.wages)),
         spouseWages ? ln(`Spouse's taxable pay, ${sp.n} paychecks at ${usd(sp.per, true)}`, usd(spouseWages)) : '',
-        num('otherIncome') ? ln('Other income', usd(num('otherIncome'))) : '',
+        ...otherIncome().map(([label, v]) => ln(label, usd(v))),
       ]),
       ln(r.usedStd ? 'Standard deduction' : 'Itemized deductions', '−' + usd(r.deduction)),
       ln('Taxable income', usd(r.taxable)),

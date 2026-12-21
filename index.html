@@ -201,8 +201,21 @@ footer a{color:inherit}
           <div class="sidehint"><span class="hint" id="spouseChecksHint"></span></div>
         </div>
       </div>
+      <div class="tbl one">
+        <div class="rh">Other income this year</div><div class="ch">Amount</div>
+        <div class="rl">Bank interest<span class="hint">Savings, CDs. Form 1099-INT.</span></div>
+        <input id="incInterest" inputmode="decimal" value="0" aria-label="Bank interest, full year">
+        <div class="rl">Dividends<span class="hint">Form 1099-DIV.</span></div>
+        <input id="incDividends" inputmode="decimal" value="0" aria-label="Dividends, full year">
+        <div class="rl">Side work or freelance<span class="hint">Form 1099-NEC or 1099-K.</span></div>
+        <input id="incSideWork" inputmode="decimal" value="0" aria-label="Side work or freelance, full year">
+        <div class="rl">Capital gains<span class="hint">Sold stock or crypto. Form 1099-B.</span></div>
+        <input id="incGains" inputmode="decimal" value="0" aria-label="Capital gains, full year">
+        <div class="rl">Anything else<span class="hint">Unemployment, rental, taxable awards.</span></div>
+        <input id="incOther" inputmode="decimal" value="0" aria-label="Anything else, full year">
+      </div>
+      <p class="hint" style="margin:8px 0 0">Money with no tax withheld. We tax all of it at your regular rates. Qualified dividends and long-term gains are usually taxed less, and freelance work also owes self-employment tax, so treat this as a rough estimate.</p>
       <div class="grid" style="margin-top:12px">
-        <div><label for="otherIncome">Other income, no withholding <br><span class="hint">Interest, side work, gains</span></label><input id="otherIncome" inputmode="decimal" value="0"></div>
         <div><label for="itemized">Itemized deductions <br><span class="hint">Leave 0 for the standard deduction</span></label><input id="itemized" inputmode="decimal" value="0"></div>
       </div>
       <details>
