@@ -1,5 +1,7 @@
 {
   const $ = id => document.getElementById(id);
+  // Testing aid: ?layout=c shows the story-style math panel; the default (b) has one button per question.
+  document.body.dataset.layout = new URLSearchParams(location.search).get('layout') === 'c' ? 'c' : 'b';
   const num = id => { const v = parseFloat(String($(id).value).replace(/[^\d.\-]/g, '')); return isNaN(v) ? 0 : v; };
   const usd = (n, cents) => (n < 0 ? '-' : '') + '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 });
   const fmtMoney = n => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -355,12 +357,16 @@
     $('fixBox').style.display = owe || back ? '' : 'none';
     $('fixBtn').textContent = owe ? 'Fix it' : 'Get more in each paycheck';
     $('actAmt').textContent = a; $('actText').textContent = text; $('actSmall').textContent = small;
-    $('mathSub').textContent = owe || back ? `See how we got to ${usd(amt)}` : 'See how we got here';
+    $('mathTitle').textContent = owe || back ? `How did you get ${usd(amt)}?` : 'How did you get this?';
+    $('mathSub').textContent = together ? 'Your household\'s tax, step by step' : 'Your tax, step by step';
+    $('cSub').textContent = owe || back ? `See how we got to ${usd(amt)}` : 'See how we got here';
+    $('cStep1').textContent = together ? '1 · Together, here\'s your tax' : 'Here\'s your tax';
+    $('coverTitle').textContent = owe ? 'Whose paycheck is short?' : back ? 'Whose paychecks are ahead?' : 'Who\'s covering what?';
 
     // Each of you: the paychecks' tax, split between the two of you
-    $('mathTabs').style.display = together ? '' : 'none';
     $('coverBox').style.display = together ? '' : 'none';
-    if (!together) setView('together');
+    document.querySelectorAll('.coupleOnly').forEach(el => { el.style.display = together ? '' : 'none'; });
+    $('whoLine').hidden = true;
     if (together) {
       const even = $('splitMode').value === 'even';
       const yw = paychecks.wages, sw = sp.wages, tot = yw + sw;
@@ -390,6 +396,25 @@
       document.querySelectorAll('.evennote').forEach(el => { el.hidden = !even; el.textContent = note; });
       document.querySelectorAll('[data-split]').forEach(el => el.setAttribute('aria-pressed', String(el.dataset.split === (even ? 'even' : 'pay'))));
       $('eachRows').innerHTML = coupleMath(paychecks, r, sp, full, extra);
+      // Step 2 of the story layout: how the tax is shared.
+      const cp = coupleChain(paychecks, sp, false);
+      $('howText').textContent = even ? 'Each of you covers half.'
+        : `Each of you starts with the tax you'd owe on your own. The ${usd(round10(Math.abs(sh.savings)))} ${sh.savings < 0 ? 'extra cost' : 'savings'} from filing together${paychecks.credits ? ' and your credits' : ''} ${sh.savings < 0 ? 'is' : 'are'} shared by how much each of you earns.`;
+      $('howGrid').innerHTML = head + (even ? '' : row('Share of your pay', tot ? pct(yw / tot) : '—', tot ? pct(sw / tot) : '—', '100%') +
+        amounts('Tax if you each filed on your own', cp.alone) + amounts('Slice of the savings', cp.slice)) + amounts('Share of the tax', c.final);
+      $('cGrid').innerHTML = $('splitGrid').innerHTML;
+      $('cShared').textContent = $('splitShared').textContent;
+      // One line that answers "whose?" before anyone opens anything (always by pay, the recommended split).
+      if (owe) {
+        const gY = sh.shareYou - paychecks.withheldYou, gS = (paychecks.tax - sh.shareYou) - sp.fit, ok = g => Math.abs(g) < 50;
+        const line = ok(gY) && ok(gS) ? ''
+          : gS >= 50 && !(gY >= 50) ? `This comes from your spouse's paychecks. Yours ${ok(gY) ? 'are about on track' : 'are more than enough'}.`
+          : gY >= 50 && !(gS >= 50) ? `This comes from your paychecks. Your spouse's ${ok(gS) ? 'are about on track' : 'are more than enough'}.`
+          : gS > gY * 2 ? 'Most of this is your spouse\'s paychecks. Yours are a little short too.'
+          : gY > gS * 2 ? 'Most of this is your paychecks. Your spouse\'s are a little short too.'
+          : 'Both of your paychecks are a little short.';
+        $('whoLine').textContent = line; $('whoLine').hidden = !line;
+      }
     }
 
     // How you file
@@ -428,7 +453,7 @@
     $('dedHint').textContent = `Only helps if the total is more than ${usd(Tax.YEARS[everything.year].std[everything.status])}, the amount everyone gets tax free.`;
 
     // Show me the math
-    if (together) { $('rows').innerHTML = householdMath(paychecks, r, sp, full, extra); return; }
+    if (together) { $('rows').innerHTML = $('cRows').innerHTML = householdMath(paychecks, r, sp, full, extra); return; }
     const ln = (x, y, cls) => `<div class="ln ${cls || ''}"><span>${x}</span><span>${y}</span></div>`;
     const more = (k, x, y, lines) =>
       `<details data-k="${k}"${openCalc.has(k) ? ' open' : ''}><summary><span>${x}</span><span>${y}</span></summary><div class="more">${lines.filter(Boolean).join('')}</div></details>`;
@@ -455,7 +480,7 @@
       ln(owe ? 'What you\'ll owe' : back ? 'What comes back to you' : 'Difference', usd(Math.abs(r.gap)), 'tot'),
       ln('Your top rate <small>Only your last dollars are taxed at this rate, not all of your pay.</small>', Math.round(r.marginal * 100) + '%'),
     ];
-    $('rows').innerHTML = rows.filter(Boolean).join('');
+    $('rows').innerHTML = $('cRows').innerHTML = rows.filter(Boolean).join('');
   }
 
   document.querySelectorAll('input:not([type=file]):not(#hideWords),select').forEach(el => el.addEventListener('input', () => {
@@ -717,16 +742,12 @@
   on('fileJoint', () => { $('status').value = 'mfj'; hideSample(); compute(); });
   document.querySelectorAll('[data-split]').forEach(b => b.addEventListener('click', () => { $('splitMode').value = b.dataset.split; compute(); }));
   // Show me the math: one button opens the panel; Together is the default view.
-  function setView(v) {
-    $('viewTogether').hidden = v !== 'together'; $('viewEach').hidden = v !== 'each';
-    $('tabTogether').setAttribute('aria-pressed', String(v === 'together')); $('tabEach').setAttribute('aria-pressed', String(v === 'each'));
-  }
   const toggle = (btn, panel) => { const open = $(panel).hidden; $(panel).hidden = !open; $(btn).setAttribute('aria-expanded', String(open)); };
   on('mathBtn', () => toggle('mathBtn', 'mathPanel'));
   on('coverBtn', () => toggle('coverBtn', 'coverPanel'));
   on('fixBtn', () => toggle('fixBtn', 'fixPanel'));
-  on('tabTogether', () => setView('together'));
-  on('tabEach', () => setView('each'));
+  on('fullBtn', () => toggle('fullBtn', 'fullPanel'));
+  on('cBtn', () => toggle('cBtn', 'cPanel'));
   on('showRedact', () => { $('redact').hidden = false; $('redact').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   // Wipe everything: put every field back to its starting value, forget the saved copy, and reload so
   // nothing from a paystub or earlier answers is left in memory. Reset first because browsers can
@@ -743,7 +764,7 @@
   on('clearData', clearData);
   on('clearSaved', clearData);
 
-  for (const id of ['rows', 'eachRows']) $(id).addEventListener('toggle', e => { const k = e.target.dataset && e.target.dataset.k; if (k) e.target.open ? openCalc.add(k) : openCalc.delete(k); }, true);
+  for (const id of ['rows', 'eachRows', 'cRows']) $(id).addEventListener('toggle', e => { const k = e.target.dataset && e.target.dataset.k; if (k) e.target.open ? openCalc.add(k) : openCalc.delete(k); }, true);
   document.addEventListener('click', e => {
     if (e.target.id === 'leftReset') { e.preventDefault(); leftManual = false; compute(); }
     if (e.target.id === 'spouseChecksReset') { e.preventDefault(); spouseChecksManual = false; compute(); }

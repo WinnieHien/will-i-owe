@@ -64,6 +64,14 @@ button.next{font:inherit;font-size:16px;font-weight:500;min-height:44px;padding:
 .splitseg{justify-self:start}
 .splitseg em{font-style:normal;font-size:12px;border:1px solid currentColor;border-radius:999px;padding:0 7px;margin-left:6px;opacity:.8}
 .coverbox{display:grid}
+.actbtn.small{padding:8px 14px}
+.actbtn.small b{font-size:15px;font-weight:500}
+.steps h3{margin:10px 0 0;font-size:16px}
+.steps h3:first-child{margin-top:0}
+.wholine{margin:0;font-size:17px;font-weight:500}
+.wholine[hidden]{display:none}
+body[data-layout=b] .layC,body[data-layout=c] .layB{display:none}
+.layB,.layC{display:grid;gap:10px}
 .fixbox{display:grid;gap:12px;margin-top:6px}
 .fix{border-top:1px solid var(--line);padding-top:12px}
 .evennote{margin:0;font-size:15px;border-left:3px solid var(--owe);padding-left:10px}
@@ -217,30 +225,49 @@ footer ul{margin:6px 0 12px;padding-left:20px}
     <div class="compare only-s2" id="compare"></div>
     <div class="sample" id="sampleNote">These are sample numbers. Put in yours below to see your answer.</div>
 
-    <div class="mathbox">
-      <button type="button" class="actbtn" id="mathBtn" aria-expanded="false" aria-controls="mathPanel"><b>Show me the math</b><span id="mathSub">See how we got there</span></button>
-      <div class="mathpanel" id="mathPanel" hidden>
-        <div class="seg" id="mathTabs" role="group" aria-label="Which view">
-          <button type="button" id="tabTogether" aria-pressed="true">Together</button><button type="button" id="tabEach" aria-pressed="false">Each of you</button>
-        </div>
-        <div id="viewTogether"><div class="calc" id="rows"></div></div>
-        <div id="viewEach" hidden>
+    <p class="wholine" id="whoLine" hidden></p>
+
+    <!-- Layout B (?layout=b, the default): one button per question -->
+    <div class="layB">
+      <div class="mathbox">
+        <button type="button" class="actbtn" id="mathBtn" aria-expanded="false" aria-controls="mathPanel"><b id="mathTitle">How did you get this?</b><span id="mathSub">Step by step</span></button>
+        <div class="mathpanel" id="mathPanel" hidden><div class="calc" id="rows"></div></div>
+      </div>
+      <div class="coverbox" id="coverBox">
+        <button type="button" class="actbtn" id="coverBtn" aria-expanded="false" aria-controls="coverPanel"><b id="coverTitle">Who's covering what?</b><span>Who owes what, and how to even it out</span></button>
+        <div class="mathpanel" id="coverPanel" hidden>
           <div class="seg splitseg" role="group" aria-label="How to split the tax"><button type="button" data-split="pay">Split by pay <em>Recommended</em></button><button type="button" data-split="even">Split evenly</button></div>
           <p class="evennote" hidden></p>
-          <div class="calc calc4" id="eachRows"></div>
+          <div class="split" id="split">
+            <div><b id="splitTitle"></b></div>
+            <div class="sgrid" id="splitGrid"></div>
+            <div class="hint" id="splitShared"></div>
+          </div>
+          <button type="button" class="actbtn small" id="fullBtn" aria-expanded="false" aria-controls="fullPanel"><b>See each person's full math</b></button>
+          <div id="fullPanel" hidden><div class="calc calc4" id="eachRows"></div></div>
         </div>
       </div>
     </div>
 
-    <div class="coverbox" id="coverBox">
-      <button type="button" class="actbtn" id="coverBtn" aria-expanded="false" aria-controls="coverPanel"><b>Who's covering what</b><span>See who owes what, and how to even it out</span></button>
-      <div class="mathpanel" id="coverPanel" hidden>
-        <div class="seg splitseg" role="group" aria-label="How to split the tax"><button type="button" data-split="pay">Split by pay <em>Recommended</em></button><button type="button" data-split="even">Split evenly</button></div>
-        <p class="evennote" hidden></p>
-        <div class="split" id="split">
-          <div><b id="splitTitle"></b></div>
-          <div class="sgrid" id="splitGrid"></div>
-          <div class="hint" id="splitShared"></div>
+    <!-- Layout C (?layout=c): one panel that reads as a story -->
+    <div class="layC">
+      <div class="mathbox">
+        <button type="button" class="actbtn" id="cBtn" aria-expanded="false" aria-controls="cPanel"><b>Show me the math</b><span id="cSub">Step by step</span></button>
+        <div class="mathpanel steps" id="cPanel" hidden>
+          <h3 id="cStep1"></h3>
+          <div class="calc" id="cRows"></div>
+          <div class="coupleOnly">
+            <h3>2 · How it's shared between you</h3>
+            <div class="seg splitseg" role="group" aria-label="How to split the tax"><button type="button" data-split="pay">Split by pay <em>Recommended</em></button><button type="button" data-split="even">Split evenly</button></div>
+            <p class="evennote" hidden></p>
+            <div class="hint" id="howText"></div>
+            <div class="sgrid" id="howGrid"></div>
+          </div>
+          <div class="coupleOnly">
+            <h3 id="cStep3">3 · What your paychecks cover</h3>
+            <div class="sgrid" id="cGrid"></div>
+            <div class="hint" id="cShared"></div>
+          </div>
         </div>
       </div>
     </div>
