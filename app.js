@@ -370,7 +370,6 @@
       const takenY = paychecks.withheldYou, takenS = sp.fit;
       const gapY = shareY - takenY, gapS = shareS - takenS;
       const state = g => Math.abs(g) < 50 ? 'About right' : g > 0 ? `${usd(round10(g))} short` : `${usd(round10(-g))} ahead`;
-      const fix = (g, n) => Math.abs(g) < 50 ? 'Nothing to change' : n <= 0 ? 'No paychecks left' : g > 0 ? `+${usd(Math.ceil(g / n))} per paycheck` : `Can take home ${usd(Math.floor(-g / n))} more per paycheck`;
       const pct = f => `${Math.round(f * 100)}%`;
       const row = (k, y, s, t, cls) => `<div class="k ${cls || ''}">${k}</div><div class="${cls || ''}">${y}</div><div class="${cls || ''}">${s}</div><div class="${cls || ''}">${t === undefined ? '' : t}</div>`;
       const amounts = (k, a) => row(k, money(a[0]), money(a[1]), money(a[2]));
@@ -380,8 +379,7 @@
       $('splitTitle').textContent = even ? 'We split your tax evenly between you.' : 'We split your tax by what each of you earns.';
       $('splitGrid').innerHTML = head + amounts('Share of the tax', c.final) +
         row('Federal Withholding', usd(round10(takenY)), usd(round10(takenS)), usd(round10(takenY + takenS))) +
-        `<div class="k res">Where that leaves you</div>${cell(gapY)}${cell(gapS)}${cell(gapY + gapS)}` +
-        row('To even it out', fix(gapY, paychecks.left), fix(gapS, sp.n), '');
+        `<div class="k res">Where that leaves you</div>${cell(gapY)}${cell(gapS)}${cell(gapY + gapS)}`;
       const extraNote = full && Math.abs(extra) >= 5 ? `The rest of your full picture ${extra > 0 ? 'adds' : 'takes off'} about ${usd(round10(Math.abs(extra)))}. That part is shared between you.` : '';
       const negNote = !even && (round10(shareY) < 0 || round10(shareS) < 0) ? 'A green minus means that person lowers the household\'s tax by more than they\'d owe on their own.' : '';
       $('splitShared').textContent = [negNote, extraNote].filter(Boolean).join(' ');
