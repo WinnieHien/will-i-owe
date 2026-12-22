@@ -9,74 +9,94 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#f6f6f7,#1d1f22);--ink:light-dark(#111214,#ecedef);--mute:light-dark(#5b5f66,#9a9fa8);--line:light-dark(#c9cbcf,#33363b);--acc:#ff4f00;--ok:light-dark(#0b7a4b,#3ecf8e);--bad:light-dark(#b3261e,#ff7a70);--field:light-dark(#fff,#111214)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light dark;--bg:light-dark(#eceef0,#141517);--card:light-dark(#fafafa,#1d1f22);--ink:light-dark(#111214,#ecedef);--mute:light-dark(#5b5f66,#9a9fa8);--line:light-dark(#d3d5d9,#33363b);--acc:#ff4f00;--ok:light-dark(#0b7a4b,#3ecf8e);--owe:light-dark(#8f5400,#f2b44f);--bad:light-dark(#b3261e,#ff7a70);--field:light-dark(#fff,#111214)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,-apple-system,Segoe UI,sans-serif;overflow-x:clip}
-.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
-header{padding:28px 0 8px}
-h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:600;margin:0 0 8px;letter-spacing:-.02em}
-h2{font-size:22px;line-height:1.2;margin:0 0 4px;font-weight:600}
+.wrap{max-width:860px;margin:0 auto;padding:0 20px}
+header{padding:32px 0 4px}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;font-weight:600;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:21px;line-height:1.25;margin:0 0 4px;font-weight:600}
 p{margin:0 0 10px}
-.lede{color:var(--mute);max-width:68ch}
-.lock{display:inline-flex;gap:8px;align-items:center;font-size:14px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 12px;margin-top:6px}
+a{color:inherit}
+.lede{color:var(--mute);max-width:60ch;font-size:17px}
+.lock{display:inline-flex;gap:8px;align-items:center;font-size:14px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 12px;margin-top:4px}
 .lock b{color:var(--ok)}
-/* instrument */
-.inst{background:var(--ink);color:var(--bg);margin:20px 0 0;padding:26px 0 30px}
-.inst .wrap{display:grid;gap:14px}
-.readout{display:flex;flex-wrap:wrap;gap:6px 28px;align-items:baseline}
-.big{font-size:clamp(34px,6vw,56px);font-weight:600;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.big em{font-style:normal;color:var(--acc)}
-.sub{opacity:.75;font-size:15px}
-.scale{position:relative;height:96px;margin-top:8px}
-.track{position:absolute;left:0;right:0;top:44px;height:10px;background:color-mix(in srgb,var(--bg) 22%,transparent);border-radius:5px}
-.safe{position:absolute;top:44px;height:10px;background:color-mix(in srgb,var(--ok) 70%,transparent);border-radius:0 5px 5px 0}
-.tick{position:absolute;top:30px;width:2px;height:38px;background:var(--bg)}
-.tick span,.ptr span{position:absolute;white-space:nowrap;font-size:13px;transform:translateX(-50%);left:1px}
-.tick span{top:42px}
-.ptr{position:absolute;top:0;width:0;height:0}
-.ptr i{position:absolute;left:-9px;top:20px;border:9px solid transparent;border-top:14px solid var(--acc);border-bottom:0}
-.ptr span{top:-2px;color:var(--acc);font-weight:600}
-.ticks0{position:absolute;top:60px;left:0;font-size:12px;opacity:.6}
-.action{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 18px;align-items:center;border-top:1px solid color-mix(in srgb,var(--bg) 25%,transparent);padding-top:16px}
-.action .amt{font-size:30px;font-weight:600;color:var(--acc);font-variant-numeric:tabular-nums}
-.action small{opacity:.75;font-size:14px}
-.sample{font-size:13px;opacity:.7}
-/* main */
-main{padding:28px 0 40px}
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:20px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
-.drop{display:grid;place-items:center;text-align:center;border:2px dashed var(--line);border-radius:10px;padding:22px 14px;cursor:pointer;margin:10px 0 16px;transition:border-color .15s}
+main{padding:20px 0 40px;display:grid;gap:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+.hint{font-weight:400;color:var(--mute);font-size:13px}
+/* show and hide by step */
+body:not([data-stage=start]) .only-start,body[data-stage=start] .only-run,body:not([data-stage="1"]) .only-s1,body:not([data-stage="2"]) .only-s2,body:not([data-source=paystub]) .only-paystub,body:not([data-source=manual]) .only-manual{display:none!important}
+/* start */
+.start h2{margin-bottom:14px}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+.choice{display:grid;gap:4px;text-align:left;background:var(--field);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:20px;cursor:pointer;font:inherit;min-height:0}
+.choice:hover{border-color:var(--acc)}
+.choice b{font-size:19px;font-weight:600}
+.choice span{color:var(--mute);font-size:15px}
+/* answer */
+.answer{display:grid;gap:10px}
+.answer .label{font-size:14px;font-weight:500;color:var(--mute)}
+.big{font-size:clamp(28px,4.6vw,42px);font-weight:600;line-height:1.12;letter-spacing:-.015em;font-variant-numeric:tabular-nums}
+.big em{font-style:normal}
+.big em.owe{color:var(--owe)}
+.big em.back{color:var(--ok)}
+.why{font-size:17px;margin:0}
+.meta{font-size:13px;color:var(--mute)}
+.compare{font-size:15px;border-left:3px solid var(--line);padding-left:10px}
+.sample{font-size:13px;color:var(--mute)}
+.nav{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:4px}
+.linkbtn{background:none;border:0;color:var(--ink);text-decoration:underline;padding:0;min-height:0;font:inherit;font-size:15px;cursor:pointer}
+button.next{font:inherit;font-size:16px;font-weight:500;min-height:44px;padding:8px 18px;border-radius:10px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+.fix .amt{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums}
+.fix small{display:block;color:var(--mute);font-size:14px;margin-top:4px}
+/* who's covering what */
+.split{border-top:1px solid var(--line);padding-top:14px;display:grid;gap:10px}
+.split .top{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+.sgrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr);gap:7px 12px;font-variant-numeric:tabular-nums;font-size:15px}
+.sgrid .h{font-size:13px;font-weight:600;color:var(--mute)}
+.sgrid .k{color:var(--mute);font-size:14px}
+.sgrid .res{font-weight:600;border-top:1px solid var(--line);padding-top:7px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--field)}
+.seg button{font:inherit;font-size:14px;background:transparent;color:var(--ink);border:0;border-radius:0;min-height:36px;padding:4px 12px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg.big-seg button{font-size:15px;min-height:44px;padding:6px 16px}
+/* inputs */
+.drop{display:grid;place-items:center;text-align:center;border:2px dashed var(--line);border-radius:10px;padding:20px 14px;cursor:pointer;margin:12px 0;transition:border-color .15s;position:relative}
 .drop:hover,.drop.over{border-color:var(--acc)}
 .drop b{font-size:17px}
 .drop small{color:var(--mute)}
 .drop input{position:absolute;width:1px;height:1px;opacity:0}
-.status{font-size:14px;margin:-6px 0 12px;color:var(--mute)}
+.status{font-size:14px;margin:0 0 10px;color:var(--mute)}
 .status.err{color:var(--bad)}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px;margin-top:14px}
 .grid .full{grid-column:1/-1}
 .tbl{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:8px 12px;align-items:center;margin-top:18px}
-.tbl.one{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
-.tbl .rh{font-size:13px;font-weight:600;color:var(--mute)}
 .tbl .ch{font-size:13px;font-weight:600;color:var(--mute);padding-left:2px}
-.tbl .rl{font-size:14px;font-weight:500}
-.tbl .rl .hint{display:block;font-weight:400;color:var(--mute);font-size:12px;margin-top:2px}
+.tbl .rl{font-size:15px;font-weight:500}
+.tbl .rl .hint{display:block;font-size:12px;margin-top:1px}
 .sidehint{align-self:end;min-height:44px;display:flex;align-items:center}
-label{display:block;font-size:14px;font-weight:500;margin-bottom:4px}
+label{display:block;font-size:15px;font-weight:500;margin-bottom:4px}
 label .tag{font-weight:500;font-size:12px;color:var(--acc);margin-left:6px}
-label .hint{font-weight:400;color:var(--mute);font-size:13px}
 input,select{width:100%;font:inherit;font-size:16px;padding:10px 11px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink);font-variant-numeric:tabular-nums}
 input:focus,select:focus,button:focus-visible,.drop:focus-within{outline:2px solid var(--acc);outline-offset:1px}
 input.from{border-color:var(--acc)}
+.gut{font-size:15px;background:color-mix(in srgb,var(--ok) 9%,transparent);border-radius:8px;padding:10px 12px;margin-top:14px}
+.gut small{display:block;color:var(--mute);font-size:14px;margin-top:4px}
+.gut:empty{display:none}
+.filing{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
+.filing .q{font-weight:500;margin-bottom:8px}
+.spouse h3{font-size:17px;margin:22px 0 0;font-weight:600}
 details{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
 summary{cursor:pointer;font-weight:500;min-height:32px}
-button{font:inherit;font-size:15px;font-weight:500;min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
-button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
-button[disabled]{opacity:.45;cursor:default}
-.rows{display:grid;gap:0;margin-top:8px}
-.rows div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
-.rows div.tot{font-weight:600;border-bottom:0}
-.rows span:first-child{color:var(--mute)}
+.answer details{margin-top:2px}
+.stubhelp ul{margin:8px 0 0;padding-left:20px;font-size:15px}
+.stubhelp li{margin-bottom:6px}
+.warn{background:color-mix(in srgb,var(--acc) 10%,transparent);border-left:3px solid var(--acc);padding:8px 12px;border-radius:0;font-size:14px;margin:10px 0 0}
+/* stage 2 */
+.ask summary{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.badge{font-size:13px;font-weight:500;border:1px solid var(--line);border-radius:999px;padding:2px 10px;color:var(--mute);white-space:nowrap}
+.badge.on{color:var(--ink);border-color:var(--ink)}
+/* the math */
 .calc{margin-top:4px}
 .calc .ln,.calc summary{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;font-weight:400;min-height:0}
 .calc details{margin:0;padding:0;border:0}
@@ -88,12 +108,10 @@ button[disabled]{opacity:.45;cursor:default}
 .calc details[open]>summary>span:first-child::before{transform:rotate(90deg)}
 .calc .more .ln{padding-left:1.2em;font-size:14px}
 .calc .more .ln>span:first-child{padding-left:1.2em}
-.calc .more small{color:var(--mute)}
+.calc small{color:var(--mute)}
 .calc .tot{font-weight:600;border-bottom:0}
 .calc .tot>span:first-child{color:var(--ink)}
-.warn{background:color-mix(in srgb,var(--acc) 12%,transparent);border-left:3px solid var(--acc);padding:8px 12px;border-radius:4px;font-size:14px;margin:10px 0 0}
-/* redact */
-#redact{margin-top:20px}
+/* blacked-out copy */
 .rtop{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .chip{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:14px;min-height:36px;cursor:pointer;user-select:none}
@@ -103,148 +121,226 @@ button[disabled]{opacity:.45;cursor:default}
 .out{margin-top:14px}
 .out img{max-width:100%;border:1px solid var(--line);border-radius:6px}
 .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.btns button{font:inherit;font-size:15px;font-weight:500;min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+.btns button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btns button[disabled]{opacity:.45;cursor:default}
 .empty{color:var(--mute);font-size:15px;padding:18px;border:1px dashed var(--line);border-radius:8px;text-align:center}
 footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mute);font-size:14px}
 footer ul{margin:6px 0 12px;padding-left:20px}
-footer a{color:inherit}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-@media(max-width:600px){.grid{grid-template-columns:minmax(0,1fr)}.action{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.grid{grid-template-columns:minmax(0,1fr)}.card{padding:18px}.tbl{gap:8px}.sgrid{font-size:14px}}
 </style>
 </head>
-<body>
+<body data-stage="start" data-source="">
+<input type="hidden" id="stage" value="start">
+<input type="hidden" id="source" value="">
+<input type="hidden" id="splitMode" value="pay">
+
 <header class="wrap">
   <h1>Will I owe taxes in April?</h1>
-  <p class="lede">Drop in your latest paystub. We project your federal income tax and withholding through December 31 and tell you what to change on your W-4.</p>
-  <span class="lock"><b>●</b> Runs entirely in this tab. Your paystub is never uploaded.</span>
+  <p class="lede">Find out if your paychecks are taking out enough for federal taxes. It takes about a minute.</p>
+  <span class="lock"><b>●</b> Everything stays on your device. Your paystub is never uploaded.</span>
 </header>
 
-<section class="inst" aria-live="polite">
-  <div class="wrap">
-    <div class="readout">
-      <div class="big" id="headline">—</div>
-      <div class="sub" id="subline"></div>
-    </div>
-    <div class="scale" id="scale" aria-hidden="true"></div>
-    <div class="action">
-      <div class="amt" id="actAmt">—</div>
-      <div><div id="actText"></div><small id="actSmall"></small></div>
-    </div>
-    <div class="sample" id="sampleNote">Sample numbers shown. Drop your paystub below to use yours.</div>
-  </div>
-</section>
-
 <main class="wrap">
-  <div class="cols">
-    <section class="card">
-      <h2>Your paystub</h2>
+  <!-- Step 0: how do you want to start -->
+  <section class="card start only-start">
+    <h2>How do you want to start?</h2>
+    <div class="choices">
+      <button class="choice" id="startPaystub" type="button"><b>Use my paystub</b><span>We read it right here. It never leaves your device.</span></button>
+      <button class="choice" id="startManual" type="button"><b>Type it in</b><span>A few numbers from your latest paycheck.</span></button>
+    </div>
+  </section>
+
+  <!-- The answer -->
+  <section class="card answer only-run" aria-live="polite">
+    <div class="label" id="answerLabel"></div>
+    <div class="big" id="headline">—</div>
+    <p class="why" id="why"></p>
+    <div class="compare only-s2" id="compare"></div>
+    <div class="meta" id="subline"></div>
+    <div class="sample" id="sampleNote">These are sample numbers. Put in yours below to see your answer.</div>
+
+    <div class="split" id="split">
+      <div class="top">
+        <div><b>Who's covering what</b><br><span class="hint" id="splitHow"></span></div>
+        <div class="seg" role="group" aria-label="How to split the tax">
+          <button type="button" id="splitPay">Split by pay</button><button type="button" id="splitEven">Split evenly</button>
+        </div>
+      </div>
+      <div class="sgrid" id="splitGrid"></div>
+      <div class="hint" id="splitShared"></div>
+    </div>
+
+    <details class="fix">
+      <summary id="fixSummary">Want to fix it?</summary>
+      <div class="amt" id="actAmt"></div>
+      <div id="actText"></div>
+      <small id="actSmall"></small>
+    </details>
+    <details>
+      <summary>Show me the math</summary>
+      <div class="calc" id="rows"></div>
+    </details>
+
+    <div class="nav">
+      <button type="button" class="next only-s1" id="toStage2">Next: see your full picture ▸</button>
+      <button type="button" class="linkbtn only-s2" id="toStage1">Back to just my paychecks</button>
+      <button type="button" class="linkbtn" id="startOver">Start over</button>
+    </div>
+  </section>
+
+  <!-- Stage 1: your paycheck -->
+  <section class="card only-run">
+    <h2>Your paycheck</h2>
+    <div class="only-paystub">
       <label class="drop" id="drop">
         <input type="file" id="file" accept="application/pdf,.pdf,image/png,image/jpeg">
-        <span><b>Drop a paystub PDF here</b><br><small>or click to choose one. PNG or JPG works for blurring only.</small></span>
+        <span><b>Add your paystub PDF</b><br><small>Drop it here or click to choose it. We read it in this tab only.</small></span>
       </label>
       <p class="status" id="readStatus"></p>
+      <button type="button" class="linkbtn" id="useManual">Type it in instead</button>
+    </div>
+    <div class="only-manual"><button type="button" class="linkbtn" id="useStub">Use a paystub instead</button></div>
+
+    <div class="grid">
+      <div><label for="payDate">Your last payday <span class="tag" data-f="payDate"></span></label><input id="payDate" type="date"></div>
+      <div><label for="freq">How often you're paid <span class="tag" data-f="freq"></span></label>
+        <select id="freq"><option value="weekly">Every week</option><option value="biweekly" selected>Every two weeks</option><option value="semimonthly">Twice a month</option><option value="monthly">Once a month</option></select></div>
+    </div>
+
+    <div class="tbl">
+      <div></div><div class="ch">This paycheck</div><div class="ch">So far this year</div>
+      <div class="rl">What you earned<span class="hint">Before anything comes out</span></div>
+      <input id="grossCur" inputmode="decimal" value="5,000.00" aria-label="What you earned, this paycheck">
+      <input id="grossYtd" inputmode="decimal" value="130,000.00" aria-label="What you earned, so far this year">
+      <div class="rl">Set aside before taxes<span class="hint">Like 401(k) or health insurance</span></div>
+      <input id="pretaxCur" inputmode="decimal" value="0" aria-label="Set aside before taxes, this paycheck">
+      <input id="pretaxYtd" inputmode="decimal" value="0" aria-label="Set aside before taxes, so far this year">
+      <div class="rl">Taken out for federal tax<span class="hint">Just federal income tax</span></div>
+      <input id="curFit" inputmode="decimal" value="600.00" aria-label="Taken out for federal tax, this paycheck">
+      <input id="ytdFit" inputmode="decimal" value="15,600.00" aria-label="Taken out for federal tax, so far this year">
+    </div>
+    <div class="gut" id="gut"></div>
+    <div id="derivedNote"></div>
+
+    <div class="grid">
+      <div><label for="left">Paychecks left this year <span class="tag" id="leftTag"></span></label><input id="left" inputmode="numeric"></div>
+      <div class="sidehint"><span class="hint" id="leftHint"></span></div>
+    </div>
+
+    <details class="stubhelp">
+      <summary>Where's this on my paystub?</summary>
+      <ul>
+        <li><b>What you earned</b> is usually called Gross Pay, Total Gross or Total Earnings.</li>
+        <li><b>Set aside before taxes</b> is the total of Pre Tax Deductions: 401(k), HSA, FSA, medical, dental and vision.</li>
+        <li><b>Taken out for federal tax</b> is Federal Withholding, Federal Income Tax, Fed W/H or FIT. Skip Social Security (OASDI), Medicare and state tax.</li>
+        <li><b>So far this year</b> is the YTD column. <b>This paycheck</b> is the Current column.</li>
+      </ul>
+    </details>
+
+    <div class="filing">
+      <div class="q">Do you file taxes on your own or with a spouse?</div>
+      <div class="seg big-seg" role="group" aria-label="How you file">
+        <button type="button" id="fileSolo">On my own</button><button type="button" id="fileJoint">With my spouse</button>
+      </div>
+      <div class="hint" id="fileOther" style="margin-top:6px"></div>
+      <details>
+        <summary>Other ways to file</summary>
+        <div class="grid">
+          <div class="full"><label for="status">How you file</label>
+            <select id="status"><option value="single" selected>On my own</option><option value="mfj">Together with my spouse</option><option value="mfs">Married, but filing separately</option><option value="hoh">Head of household (single, paying for a home for a dependent)</option></select></div>
+        </div>
+      </details>
+    </div>
+
+    <div class="spouse">
+      <h3>Your spouse's paycheck</h3>
+      <div class="tbl">
+        <div></div><div class="ch">This paycheck</div><div class="ch">So far this year</div>
+        <div class="rl">What they earned<span class="hint">Before anything comes out</span></div>
+        <input id="spouseGross" inputmode="decimal" value="0" aria-label="What your spouse earned, this paycheck">
+        <input id="spouseGrossYtd" inputmode="decimal" value="" placeholder="We'll estimate" aria-label="What your spouse earned, so far this year">
+        <div class="rl">Set aside before taxes<span class="hint">Like 401(k) or health insurance</span></div>
+        <input id="spousePretax" inputmode="decimal" value="0" aria-label="Your spouse's money set aside before taxes, this paycheck">
+        <input id="spousePretaxYtd" inputmode="decimal" value="" placeholder="We'll estimate" aria-label="Your spouse's money set aside before taxes, so far this year">
+        <div class="rl">Taken out for federal tax<span class="hint">Just federal income tax</span></div>
+        <input id="spouseFitCur" inputmode="decimal" value="0" aria-label="Taken out of your spouse's paycheck for federal tax, this paycheck">
+        <input id="spouseFitYtd" inputmode="decimal" value="" placeholder="We'll estimate" aria-label="Taken out of your spouse's paycheck for federal tax, so far this year">
+      </div>
       <div class="grid">
-        <div><label for="payDate">Pay date <span class="tag" data-f="payDate"></span></label><input id="payDate" type="date"></div>
-        <div><label for="freq">How often you're paid <span class="tag" data-f="freq"></span></label>
-          <select id="freq"><option value="weekly">Weekly</option><option value="biweekly" selected>Every two weeks</option><option value="semimonthly">Twice a month</option><option value="monthly">Monthly</option></select></div>
-        <div><label for="left">Paychecks left this year <span class="tag" id="leftTag"></span></label><input id="left" inputmode="numeric"></div>
-        <div class="sidehint"><span class="hint" id="leftHint"></span></div>
+        <div><label for="spouseDate">Their last payday</label><input id="spouseDate" type="date"></div>
+        <div><label for="spouseFreq">How often they're paid</label>
+          <select id="spouseFreq"><option value="weekly">Every week</option><option value="biweekly" selected>Every two weeks</option><option value="semimonthly">Twice a month</option><option value="monthly">Once a month</option></select></div>
+        <div><label for="spouseChecks">Their paychecks left this year <span class="tag" id="spouseChecksTag"></span></label><input id="spouseChecks" inputmode="numeric"></div>
+        <div class="sidehint"><span class="hint" id="spouseChecksHint"></span></div>
       </div>
-      <div class="tbl">
-        <div class="rh">Current and YTD Totals</div><div class="ch">Current</div><div class="ch">YTD</div>
-        <div class="rl">Gross Pay</div>
-        <input id="grossCur" inputmode="decimal" value="5,000.00" aria-label="Gross Pay, Current">
-        <input id="grossYtd" inputmode="decimal" value="5,000.00" aria-label="Gross Pay, YTD">
-        <div class="rl">Pre Tax Deductions<span class="hint">401(k), HSA, medical. Use the Total row.</span></div>
-        <input id="pretaxCur" inputmode="decimal" value="0" aria-label="Pre Tax Deductions, Current">
-        <input id="pretaxYtd" inputmode="decimal" value="0" aria-label="Pre Tax Deductions, YTD">
-      </div>
-      <div class="tbl">
-        <div class="rh">Employee Taxes</div><div class="ch">Current</div><div class="ch">YTD</div>
-        <div class="rl">Federal Withholding<span class="hint">Only this line. Skip OASDI, Medicare and State.</span></div>
-        <input id="curFit" inputmode="decimal" value="600.00" aria-label="Federal Withholding, Current">
-        <input id="ytdFit" inputmode="decimal" value="600.00" aria-label="Federal Withholding, YTD">
-      </div>
-      <div id="derivedNote"></div>
-      <details>
-        <summary>Earnings: bonus, Restricted Stock Units, other income</summary>
-        <div class="grid" style="margin-top:10px">
-          <div><label for="oneOff">Restricted Stock Units or bonus, Current <span class="tag" data-f="oneOff"></span><br><span class="hint">Bonus or RSU, so we don't repeat it</span></label><input id="oneOff" inputmode="decimal" value="0"></div>
-          <div><label for="futureBonus">Bonuses or vests still expected <br><span class="hint">Withheld at the flat 22%</span></label><input id="futureBonus" inputmode="decimal" value="0"></div>
-        </div>
-        <div class="tbl one" style="margin-top:18px">
-          <div class="rh">Other income, full year</div><div class="ch">Amount</div>
-          <div class="rl">Bank interest<span class="hint">Savings, CDs. Form 1099-INT.</span></div>
-          <input id="incInterest" inputmode="decimal" value="0" aria-label="Bank interest, full year">
-          <div class="rl">Dividends<span class="hint">Form 1099-DIV.</span></div>
-          <input id="incDividends" inputmode="decimal" value="0" aria-label="Dividends, full year">
-          <div class="rl">Side work or freelance<span class="hint">Form 1099-NEC or 1099-K.</span></div>
-          <input id="incSideWork" inputmode="decimal" value="0" aria-label="Side work or freelance, full year">
-          <div class="rl">Capital gains<span class="hint">Sold stock or crypto. Form 1099-B.</span></div>
-          <input id="incGains" inputmode="decimal" value="0" aria-label="Capital gains, full year">
-          <div class="rl">Anything else<span class="hint">Unemployment, rental, taxable awards.</span></div>
-          <input id="incOther" inputmode="decimal" value="0" aria-label="Anything else, full year">
-        </div>
-      </details>
-    </section>
+    </div>
+  </section>
 
-    <section class="card">
-      <h2>Your household</h2>
-      <div class="grid" style="margin-top:12px">
-        <div class="full"><label for="status">Filing status</label>
-          <select id="status"><option value="single" selected>Single</option><option value="mfj">Married filing jointly</option><option value="mfs">Married filing separately</option><option value="hoh">Head of household</option></select></div>
-        <div><label for="kids">Children under 17</label><input id="kids" inputmode="numeric" value="0"></div>
-        <div><label for="otherDeps">Other dependents</label><input id="otherDeps" inputmode="numeric" value="0"></div>
-      </div>
-      <div class="spouse">
-        <div class="tbl">
-          <div class="rh">Spouse's latest paystub</div><div class="ch">Current</div><div class="ch">YTD</div>
-          <div class="rl">Gross Pay</div>
-          <input id="spouseGross" inputmode="decimal" value="0" aria-label="Spouse Gross Pay, Current">
-          <input id="spouseGrossYtd" inputmode="decimal" value="" placeholder="Estimated" aria-label="Spouse Gross Pay, YTD">
-          <div class="rl">Pre Tax Deductions<span class="hint">401(k), HSA, medical. Use the Total row.</span></div>
-          <input id="spousePretax" inputmode="decimal" value="0" aria-label="Spouse Pre Tax Deductions, Current">
-          <input id="spousePretaxYtd" inputmode="decimal" value="" placeholder="Estimated" aria-label="Spouse Pre Tax Deductions, YTD">
-          <div class="rl">Federal Withholding<span class="hint">Only this line.</span></div>
-          <input id="spouseFitCur" inputmode="decimal" value="0" aria-label="Spouse Federal Withholding, Current">
-          <input id="spouseFitYtd" inputmode="decimal" value="" placeholder="Estimated" aria-label="Spouse Federal Withholding, YTD">
-        </div>
-        <div class="grid" style="margin-top:12px">
-          <div><label for="spouseDate">Spouse's pay date</label><input id="spouseDate" type="date"></div>
-          <div><label for="spouseFreq">How often they're paid</label>
-            <select id="spouseFreq"><option value="weekly">Weekly</option><option value="biweekly" selected>Every two weeks</option><option value="semimonthly">Twice a month</option><option value="monthly">Monthly</option></select></div>
-          <div><label for="spouseChecks">Their paychecks left this year <span class="tag" id="spouseChecksTag"></span></label><input id="spouseChecks" inputmode="numeric"></div>
-          <div class="sidehint"><span class="hint" id="spouseChecksHint"></span></div>
-        </div>
-      </div>
-      <div class="grid" style="margin-top:12px">
-        <div><label for="itemized">Itemized deductions <br><span class="hint">Leave 0 for the standard deduction</span></label><input id="itemized" inputmode="decimal" value="0"></div>
-      </div>
-      <details>
-        <summary>Last year's return, for the penalty check</summary>
-        <div class="grid" style="margin-top:10px">
-          <div><label for="priorTax">Total tax last year <br><span class="hint">Form 1040 line 24</span></label><input id="priorTax" inputmode="decimal" value="0"></div>
-          <div><label for="priorAgi">AGI last year <br><span class="hint">Form 1040 line 11</span></label><input id="priorAgi" inputmode="decimal" value="0"></div>
-        </div>
-      </details>
-      <details>
-        <summary>How we got there</summary>
-        <div class="calc" id="rows"></div>
-      </details>
-    </section>
-  </div>
+  <!-- Stage 2: the rest of your money -->
+  <section class="card only-s2" id="stage2">
+    <h2>Does any of this apply to you?</h2>
+    <p class="hint" style="font-size:15px">Open anything that fits and add it. Skip the rest.</p>
 
-  <section class="card" id="redact">
+    <details class="ask">
+      <summary><span>I have kids or support someone</span><span class="badge" id="b-kids">Not added</span></summary>
+      <div class="grid">
+        <div><label for="kids">Kids under 17</label><input id="kids" inputmode="numeric" value="0"></div>
+        <div><label for="otherDeps">Other people you support<br><span class="hint">Like a parent or an older child</span></label><input id="otherDeps" inputmode="numeric" value="0"></div>
+      </div>
+    </details>
+
+    <details class="ask">
+      <summary><span>I got or expect a bonus or stock from work</span><span class="badge" id="b-bonus">Not added</span></summary>
+      <div class="grid">
+        <div><label for="oneOff">Bonus or stock on this paycheck <span class="tag" data-f="oneOff"></span><br><span class="hint">We leave it out of your future paychecks</span></label><input id="oneOff" inputmode="decimal" value="0"></div>
+        <div><label for="futureBonus">Bonus or stock still coming this year<br><span class="hint">Taxes come out at a flat 22%</span></label><input id="futureBonus" inputmode="decimal" value="0"></div>
+      </div>
+    </details>
+
+    <details class="ask">
+      <summary><span>I have money from a bank, investments, or side work</span><span class="badge" id="b-money">Not added</span></summary>
+      <p class="hint" style="margin-top:10px">Totals for the whole year. Nothing is taken out for taxes on these.</p>
+      <div class="grid">
+        <div><label for="incInterest">Interest from a bank<br><span class="hint">Savings or CDs</span></label><input id="incInterest" inputmode="decimal" value="0"></div>
+        <div><label for="incDividends">Dividends<br><span class="hint">From stocks or funds you own</span></label><input id="incDividends" inputmode="decimal" value="0"></div>
+        <div><label for="incSideWork">Side work or freelance<br><span class="hint">Gig or contract work</span></label><input id="incSideWork" inputmode="decimal" value="0"></div>
+        <div><label for="incGains">Profit from selling stock or crypto<br><span class="hint">What you sold for, minus what you paid</span></label><input id="incGains" inputmode="decimal" value="0"></div>
+        <div><label for="incOther">Anything else<br><span class="hint">Unemployment, rent you collect, and so on</span></label><input id="incOther" inputmode="decimal" value="0"></div>
+      </div>
+    </details>
+
+    <details class="ask">
+      <summary><span>I have big deductions, like mortgage interest or donations</span><span class="badge" id="b-deductions">Not added</span></summary>
+      <div class="grid">
+        <div class="full"><label for="itemized">Mortgage interest, donations, and state and local taxes, added up<br><span class="hint" id="dedHint"></span></label><input id="itemized" inputmode="decimal" value="0"></div>
+      </div>
+    </details>
+
+    <details class="ask">
+      <summary><span>I want to avoid an underpayment penalty</span><span class="badge" id="b-penalty">Not added</span></summary>
+      <div class="grid">
+        <div><label for="priorTax">Your total tax last year<br><span class="hint">From last year's tax return, line 24</span></label><input id="priorTax" inputmode="decimal" value="0"></div>
+        <div><label for="priorAgi">Your total income last year<br><span class="hint">Same return, line 11</span></label><input id="priorAgi" inputmode="decimal" value="0"></div>
+      </div>
+      <p class="hint" id="penaltyNote" style="margin-top:10px;font-size:15px"></p>
+    </details>
+  </section>
+
+  <!-- Blacked-out copy, opened from the footer -->
+  <section class="card" id="redact" hidden>
     <div class="rtop">
       <div>
         <h2>Make a blacked-out copy</h2>
-        <p class="lede" style="margin:0">To share a paystub with anyone, save this copy instead of the original. Black boxes are painted into the image, so the hidden text can't be recovered.</p>
+        <p class="hint" style="margin:0;font-size:15px">To share a paystub with anyone, save this copy instead of the original. Black boxes are painted into the image, so the hidden text can't be recovered.</p>
       </div>
     </div>
-    <div class="grid" style="margin-top:14px">
-      <div class="full"><label for="hideWords">Also hide these words <span class="hint">Names, employer, anything else. Comma-separated.</span></label><input id="hideWords" name="hide-ssn-words" autocomplete="off" placeholder="e.g. Jordan, Acme Corp"></div>
+    <div class="grid">
+      <div class="full"><label for="hideWords">Also hide these words <span class="hint">Names, employer, anything else. Separate them with commas.</span></label><input id="hideWords" name="hide-ssn-words" autocomplete="off" placeholder="Jordan, Acme Corp"></div>
     </div>
     <div class="chips" id="chips"></div>
-    <div id="pages" class="pages"><div class="empty">Drop a paystub above. It shows up here with sensitive details covered.</div></div>
+    <div id="pages" class="pages"><div class="empty">Add a paystub under "Your paycheck" first. It shows up here with private details covered.</div></div>
     <p class="status" style="margin-top:10px">Tap a box to uncover it. Drag across anything we missed to cover it. Always check the copy before sharing it.</p>
     <div class="btns">
       <button id="save" disabled>Save copy as PNG</button>
@@ -257,13 +353,14 @@ footer a{color:inherit}
 </main>
 
 <footer class="wrap">
-  <b>What this covers.</b> Federal income tax on W-2 pay for tax years 2026 and 2027: brackets, standard deduction, child and other-dependent credits with the income phase-out, and the IRS safe harbor (90% of this year's tax or 100%/110% of last year's, or less than $1,000 due).
+  <b>What this covers.</b> Federal income tax on paychecks for 2026 and 2027: tax rates, the amount everyone gets tax free, credits for kids and people you support, and the rules for avoiding a penalty.
   <ul>
-    <li>Not included yet: state tax, Social Security and Medicare, the additional 0.9% Medicare tax, the senior, tips and overtime deductions, education and other credits, and the refundable part of the child tax credit.</li>
-    <li>It assumes every check from here on matches your latest regular one.</li>
+    <li>Not included yet: state tax, Social Security and Medicare, and some special deductions and credits.</li>
+    <li>It assumes your future paychecks match your latest regular one.</li>
     <li>Tax tables: IRS Rev. Proc. 2025-32 (2026) and Rev. Proc. 2026-35 (2027).</li>
   </ul>
-  This is an estimate to help you plan, not tax advice. Your numbers are saved in this browser only and never leave your device. <a href="#" id="clearSaved">Clear saved numbers</a>.
+  This is an estimate to help you plan, not tax advice. Your numbers are saved in this browser only and never leave your device.
+  <a href="#" id="clearSaved">Clear saved numbers</a> · <a href="#redact" id="showRedact">Make a blacked-out copy of your paystub</a>
 </footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>

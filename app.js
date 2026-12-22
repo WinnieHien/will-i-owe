@@ -5,131 +5,248 @@
   const fmtMoney = n => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const localDate = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
   const isoLocal = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  const STATUS_NAMES = { single: 'Single', mfj: 'Married filing jointly', mfs: 'Married filing separately', hoh: 'Head of household' };
+  const round10 = n => Math.round(n / 10) * 10;
+  const round1k = n => Math.round(n / 1000) * 1000;
+  const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  const FREQS = ['weekly', 'biweekly', 'semimonthly', 'monthly'];
+  const FREQ_WORDS = { weekly: 'every week', biweekly: 'every two weeks', semimonthly: 'twice a month', monthly: 'once a month' };
+  const FILING_WORDS = { mfs: 'married, filing separately', hoh: 'head of household' };
 
   if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
-  // ---------- projection ----------
-  let leftManual = false;
+  // ---------- state ----------
+  // "Set" flags mean the person chose a value, so we stop filling it in for them.
+  let leftManual = false, payDateSet = false, freqSet = false, spouseDateSet = false, spouseFreqSet = false, spouseChecksManual = false;
   const openCalc = new Set();
-  const OTHER_INCOME = [['incInterest', 'Bank interest'], ['incDividends', 'Dividends'], ['incSideWork', 'Side work or freelance'], ['incGains', 'Capital gains'], ['incOther', 'Other income']];
-  const otherIncome = () => OTHER_INCOME.map(([id, label]) => [label, num(id)]).filter(([, v]) => v);
-  let payDateSet = false, spouseDateSet = false, spouseFreqSet = false, spouseChecksManual = false;
+  const OTHER_INCOME = [['incInterest', 'Interest from a bank'], ['incDividends', 'Dividends'], ['incSideWork', 'Side work or freelance'], ['incGains', 'Profit from selling stock or crypto'], ['incOther', 'Other income']];
+  const otherIncomeTotal = () => OTHER_INCOME.reduce((t, [id]) => t + num(id), 0);
+  const stage = () => $('stage').value;
+  function setStage(s) { $('stage').value = s; document.body.dataset.stage = s; }
+  function setSource(s) { $('source').value = s; document.body.dataset.source = s; }
+  const hideSample = () => { $('sampleNote').style.display = 'none'; };
 
   // Spouse's year, projected from one paystub: same amount every paycheck, counted from their pay date.
   function spouseYear() {
-    if ($('status').value !== 'mfj') return { wages: 0, fit: 0, n: 0, per: 0, perFit: 0 };
+    if ($('status').value !== 'mfj') return { wages: 0, fit: 0, n: 0, per: 0, perFit: 0, ytdW: 0, ytdF: 0 };
     if (!spouseDateSet) $('spouseDate').value = $('payDate').value;
     if (!spouseFreqSet) $('spouseFreq').value = $('freq').value;
     const d = $('spouseDate').value ? localDate($('spouseDate').value) : new Date();
     const auto = Tax.paychecksLeft(d, $('spouseFreq').value);
     if (!spouseChecksManual) $('spouseChecks').value = String(auto);
     $('spouseChecksTag').textContent = spouseChecksManual ? 'edited' : 'auto';
-    $('spouseChecksHint').innerHTML = spouseChecksManual ? `We count ${auto} from their pay date. <a href="#" id="spouseChecksReset">Use ${auto}</a>` : 'Counted from their pay date. Change it if it\'s wrong.';
+    $('spouseChecksHint').innerHTML = spouseChecksManual ? `We count ${auto} from their payday. <a href="#" id="spouseChecksReset">Use ${auto}</a>` : 'Counted from their payday. Change it if it\'s wrong.';
     const n = Math.max(0, Math.round(num('spouseChecks')));
     const total = Tax.paychecksInYear(d, $('spouseFreq').value), soFar = Math.max(0, total - n);
     const per = Math.max(0, num('spouseGross') - num('spousePretax')), perFit = num('spouseFitCur');
     const blank = id => $(id).value.trim() === '';
-    // Year to date: use what they typed, otherwise estimate it as the same check for every paycheck so far.
+    // So far this year: use what they typed, otherwise estimate it as the same check for every paycheck so far.
     const ytdW = blank('spouseGrossYtd') && blank('spousePretaxYtd') ? per * soFar : Math.max(0, num('spouseGrossYtd') - num('spousePretaxYtd'));
     const ytdF = blank('spouseFitYtd') ? perFit * soFar : num('spouseFitYtd');
     return { wages: ytdW + per * n, fit: ytdF + perFit * n, n, per, perFit, ytdW, ytdF };
   }
+
+  // Guess the pay schedule from how many paychecks "so far this year" adds up to.
+  function guessFreq(pd) {
+    if (freqSet) return;
+    const g = num('grossCur'), y = num('grossYtd');
+    if (!(g > 0 && y > 0)) return;
+    const k = y / g;
+    let best = $('freq').value, bestDiff = Infinity;
+    for (const f of FREQS) {
+      const diff = Math.abs(k - (Tax.paychecksInYear(pd, f) - Tax.paychecksLeft(pd, f)));
+      if (diff < bestDiff - 1e-9) { bestDiff = diff; best = f; }
+    }
+    $('freq').value = best;
+  }
+
+  // Gut check: show the yearly pay this adds up to, so a wrong number is easy to spot.
+  function gutCheck(pd, left) {
+    const g = num('grossCur'), y = num('grossYtd'), f = $('freq').value;
+    if (!(g > 0)) { $('gut').innerHTML = ''; return; }
+    const total = Tax.paychecksInYear(pd, f);
+    const yearly = round1k(y > 0 ? y + g * left : g * total);
+    const how = FREQ_WORDS[f];
+    const msg = freqSet ? `Paid ${how}, that's about ${usd(yearly)} a year before anything comes out. Sound right?`
+      : y > 0 ? `Looks like you're paid ${how}. That's about ${usd(yearly)} a year before anything comes out. Sound right?`
+      : `Paid ${how}? That's about ${usd(yearly)} a year before anything comes out.`;
+    let nudge = '';
+    if (y > 0) {
+      const expected = g * Math.max(1, total - left);
+      if (y < expected * 0.7) nudge = 'Your pay so far this year is lower than this paycheck suggests. Did you start this job this year or get a raise? That\'s fine, we use both.';
+      else if (y > expected * 1.3) nudge = 'Your pay so far this year is higher than this paycheck suggests, maybe from a bonus. That\'s fine, we use both.';
+    }
+    $('gut').innerHTML = `${msg} <a href="#" id="gutChange">Change how often</a>` + (nudge ? `<small>${nudge}</small>` : '');
+  }
+
   function compute() {
     const pd = $('payDate').value ? localDate($('payDate').value) : new Date();
+    guessFreq(pd);
     const sp = spouseYear();
     const auto = Tax.paychecksLeft(pd, $('freq').value);
     if (!leftManual) $('left').value = String(auto);
     const leftRaw = $('left').value.trim();
-    const r = Tax.project({
-      year: Tax.yearFor(pd), status: $('status').value, freq: $('freq').value, payDate: pd,
-      left: leftRaw === '' ? undefined : Math.round(num('left')),
+    const left = leftRaw === '' ? auto : Math.max(0, Math.round(num('left')));
+    const base = {
+      year: Tax.yearFor(pd), status: $('status').value, freq: $('freq').value, payDate: pd, left,
       ytdWages: Math.max(0, num('grossYtd') - num('pretaxYtd')), ytdFit: num('ytdFit'),
       curWages: Math.max(0, num('grossCur') - num('pretaxCur')), curFit: num('curFit'),
-      oneOff: num('oneOff'), futureBonus: num('futureBonus'), kids: num('kids'), otherDeps: num('otherDeps'),
-      otherIncome: otherIncome().reduce((t, [, v]) => t + v, 0), itemized: num('itemized'), spouseWages: sp.wages,
-      spouseFit: sp.fit, priorTax: num('priorTax'), priorAgi: num('priorAgi'),
-    });
-    render(r, sp);
+      oneOff: num('oneOff'), spouseWages: sp.wages, spouseFit: sp.fit,
+    };
+    const extras = {
+      kids: num('kids'), otherDeps: num('otherDeps'), otherIncome: otherIncomeTotal(), itemized: num('itemized'),
+      futureBonus: num('futureBonus'), priorTax: num('priorTax'), priorAgi: num('priorAgi'),
+    };
+    const paychecks = Tax.project(base); // Stage 1: your job (and your spouse's) only
+    const everything = Tax.project({ ...base, ...extras }); // Stage 2: the full picture
+    const without = keys => everything.gap - Tax.project({ ...base, ...extras, ...Object.fromEntries(keys.map(k => [k, 0])) }).gap;
+    const effects = { kids: without(['kids', 'otherDeps']), bonus: without(['futureBonus']), money: without(['otherIncome']), deductions: without(['itemized']) };
+    gutCheck(pd, left);
+    render(paychecks, everything, sp, effects);
     saveInputs();
   }
 
-  function render(r, sp) {
-    const owe = r.gap > 0.5, refund = r.gap < -0.5;
-    $('headline').innerHTML = owe ? `On track to owe <em>${usd(r.gap)}</em>` : refund ? `On track for a <em>${usd(-r.gap)}</em> refund` : 'Right on target';
-    $('subline').textContent = `Tax year ${r.year} · ${STATUS_NAMES[r.status]} · ${r.left} paycheck${r.left === 1 ? '' : 's'} left`;
+  const owes = gap => gap >= 5;
+  const getsBack = gap => gap <= -5;
+  const shortAnswer = gap => owes(gap) ? `owe about ${usd(round10(gap))}` : getsBack(gap) ? `get about ${usd(round10(-gap))} back` : 'right on target';
 
-    // Scale
-    const max = Math.max(r.tax, r.withheld, 1) * 1.18;
-    const pct = v => Math.min(100, Math.max(0, v / max * 100));
-    const safeStart = Math.min(r.safeTarget, Math.max(0, r.tax - 1000));
-    $('scale').innerHTML =
-      `<div class="track"></div>` +
-      `<div class="safe" style="left:${pct(safeStart)}%;right:0"></div>` +
-      `<div class="tick" style="left:${pct(r.tax)}%"><span>Your tax ${usd(r.tax)}</span></div>` +
-      `<div class="ptr" style="left:${pct(r.withheld)}%"><i></i><span>Withheld ${usd(r.withheld)}</span></div>` +
-      `<div class="ticks0">$0</div>`;
-    // Keep end labels on screen
-    for (const s of $('scale').querySelectorAll('.tick span,.ptr span')) {
-      const p = parseFloat(s.parentElement.style.left);
-      s.style.transform = p > 80 ? 'translateX(-100%)' : p < 12 ? 'none' : 'translateX(-50%)';
-    }
+  function render(paychecks, everything, sp, effects) {
+    const full = stage() === '2';
+    const r = full ? everything : paychecks;
+    const together = r.status === 'mfj';
+    const amt = round10(Math.abs(r.gap)), owe = owes(r.gap), back = getsBack(r.gap);
 
-    // Action
+    // Answer
+    $('answerLabel').textContent = full ? 'With everything you added' : together ? 'Based on both of your paychecks' : 'Based on your paychecks alone';
+    $('headline').innerHTML = owe ? `Yes, you'll likely owe about <em class="owe">${usd(amt)}</em> in April.`
+      : back ? `No, you're on track. You'll likely get about <em class="back">${usd(amt)}</em> back.`
+      : 'You\'re right on target. You won\'t owe much, if anything.';
+    const what = full ? 'your tax for the year' : 'the tax on your pay';
+    $('why').textContent = owe ? `Your paychecks will take out about ${usd(amt)} less than ${what}.`
+      : back ? `Your paychecks will take out about ${usd(amt)} more than ${what}. The extra comes back to you as a refund.`
+      : `Your paychecks will take out about the same as ${what}.`;
+    const extra = everything.gap - paychecks.gap;
+    $('compare').textContent = `From your paychecks alone, you'd ${shortAnswer(paychecks.gap)}. ` +
+      (Math.abs(extra) >= 5 ? `Everything else ${extra > 0 ? 'adds' : 'takes off'} about ${usd(round10(Math.abs(extra)))}.` : 'Everything else doesn\'t change it.');
+    $('subline').textContent = `Tax year ${r.year} · ${plural(r.left, 'paycheck')} left this year`;
+
+    // Want to fix it?
+    let a = '', text, small = '';
     if (r.left === 0) {
-      $('actAmt').textContent = owe ? usd(r.gap) : '$0';
-      $('actText').textContent = owe ? 'No paychecks left this year to fix it. Pay the IRS directly, or set aside this amount.' : 'No paychecks left this year. Nothing to change.';
-      $('actSmall').textContent = '';
+      text = owe ? `There are no paychecks left this year to fix it. Set aside about ${usd(amt)} for April.` : 'There are no paychecks left this year, so there\'s nothing to change.';
     } else if (owe) {
-      $('actAmt').textContent = `+${usd(r.perCheck)}`;
-      $('actText').textContent = 'per paycheck on W-4 Step 4(c), extra withholding, to break even.';
-      $('actSmall').textContent = r.safe
-        ? 'You already meet the safe harbor, so you would owe this in April but no penalty.'
-        : `Just to avoid the underpayment penalty: +${usd(Math.ceil(r.perCheckSafe))} per paycheck.`;
-    } else if (refund) {
-      $('actAmt').textContent = `−${usd(-r.perCheck)}`;
-      $('actText').textContent = 'per paycheck you could take home instead. Lower W-4 Step 4(c), or add to Step 3 or 4(b).';
-      $('actSmall').textContent = 'Keeping a small cushion is reasonable if your pay changes during the year.';
-    } else {
-      $('actAmt').textContent = '$0';
-      $('actText').textContent = 'No W-4 change needed.';
-      $('actSmall').textContent = '';
+      const pc = Math.ceil(r.perCheck);
+      a = `+${usd(pc)} per paycheck`;
+      text = `Have about ${usd(pc)} more taken out of each paycheck and you'll break even.`;
+      small = `On your W-4, the form you gave your employer, add ${usd(pc)} to step 4(c), "Extra withholding". ` +
+        (r.safe ? 'Even if you don\'t, you likely won\'t get a penalty, just the bill.' : `To just avoid a penalty, about ${usd(Math.ceil(r.perCheckSafe))} more per paycheck is enough.`);
+    } else if (back) {
+      const pc = Math.floor(-r.perCheck);
+      a = `${usd(pc)} more per paycheck`;
+      text = `You could take home about ${usd(pc)} more each paycheck instead of waiting for a refund.`;
+      small = 'Lower step 4(c) on your W-4, the form you gave your employer. Keeping a little extra is fine if your pay might change.';
+    } else text = 'Nothing to change.';
+    $('fixSummary').textContent = owe ? 'Want to fix it?' : back ? 'Want more in each paycheck instead?' : 'Anything to change?';
+    $('actAmt').textContent = a; $('actText').textContent = text; $('actSmall').textContent = small;
+
+    // Who's covering what: the paychecks' tax, split between the two of you
+    $('split').style.display = together ? '' : 'none';
+    if (together) {
+      const even = $('splitMode').value === 'even';
+      const yw = paychecks.wages, sw = sp.wages, tot = yw + sw;
+      const mine = even || !tot ? 0.5 : yw / tot;
+      const shareY = paychecks.tax * mine, shareS = paychecks.tax - shareY;
+      const takenY = paychecks.withheldYou, takenS = sp.fit;
+      const gapY = shareY - takenY, gapS = shareS - takenS;
+      const state = g => Math.abs(g) < 50 ? 'About right' : g > 0 ? `${usd(round10(g))} short` : `${usd(round10(-g))} ahead`;
+      const fix = (g, n) => Math.abs(g) < 50 ? 'Nothing to change' : n <= 0 ? 'No paychecks left' : g > 0 ? `+${usd(Math.ceil(g / n))} per paycheck` : `Can take home ${usd(Math.floor(-g / n))} more per paycheck`;
+      const pct = f => `${Math.round(f * 100)}%`;
+      const row = (k, y, s, cls) => `<div class="k ${cls || ''}">${k}</div><div class="${cls || ''}">${y}</div><div class="${cls || ''}">${s}</div>`;
+      $('splitGrid').innerHTML =
+        `<div></div><div class="h">You</div><div class="h">Your spouse</div>` +
+        row('Share of your pay', tot ? pct(yw / tot) : '—', tot ? pct(sw / tot) : '—') +
+        row('Share of the tax', usd(round10(shareY)), usd(round10(shareS))) +
+        row('Taken out by paychecks', usd(round10(takenY)), usd(round10(takenS))) +
+        row('Where that leaves you', state(gapY), state(gapS), 'res') +
+        row('To even it out', fix(gapY, paychecks.left), fix(gapS, sp.n));
+      $('splitHow').textContent = even ? 'We split your tax evenly between you.' : 'We split your tax by how much each of you earns.';
+      $('splitPay').setAttribute('aria-pressed', String(!even));
+      $('splitEven').setAttribute('aria-pressed', String(even));
+      $('splitShared').textContent = full && Math.abs(extra) >= 5 ? `The rest of your full picture ${extra > 0 ? 'adds' : 'takes off'} about ${usd(round10(Math.abs(extra)))}. That part is shared between you.` : '';
     }
+
+    // How you file
+    const st = $('status').value;
+    $('fileSolo').setAttribute('aria-pressed', String(st === 'single'));
+    $('fileJoint').setAttribute('aria-pressed', String(st === 'mfj'));
+    $('fileOther').textContent = FILING_WORDS[st] ? `Filing as ${FILING_WORDS[st]}.` : '';
+    for (const el of document.querySelectorAll('.spouse')) el.style.display = together ? '' : 'none';
+
+    // Paychecks left
     const autoLeft = Tax.paychecksLeft($('payDate').value ? localDate($('payDate').value) : new Date(), $('freq').value);
     $('leftTag').textContent = leftManual ? 'edited' : 'auto';
-    $('leftHint').innerHTML = leftManual ? `We count ${autoLeft} from your pay date. <a href="#" id="leftReset">Use ${autoLeft}</a>` : 'Counted from your pay date. Change it if it\'s wrong.';
+    $('leftHint').innerHTML = leftManual ? `We count ${autoLeft} from your payday. <a href="#" id="leftReset">Use ${autoLeft}</a>` : 'Counted from your payday. Change it if it\'s wrong.';
 
-    const ln = (a, b, cls) => `<div class="ln ${cls || ''}"><span>${a}</span><span>${b}</span></div>`;
-    const more = (k, a, b, lines) =>
-      `<details data-k="${k}"${openCalc.has(k) ? ' open' : ''}><summary><span>${a}</span><span>${b}</span></summary><div class="more">${lines.filter(Boolean).join('')}</div></details>`;
-    const spouseWages = sp.wages, spouseFit = sp.fit;
-    const futureFit = num('futureBonus') * Tax.SUPPLEMENTAL_RATE;
+    // Stage 2 effects
+    const badge = (id, d, has) => {
+      const el = $(id);
+      el.textContent = !has ? 'Not added' : Math.abs(d) < 5 ? 'No change' : d > 0 ? `Adds ${usd(round10(d))}` : `Saves ${usd(round10(-d))}`;
+      el.classList.toggle('on', !!has);
+    };
+    badge('b-kids', effects.kids, num('kids') || num('otherDeps'));
+    badge('b-bonus', effects.bonus, num('futureBonus') || num('oneOff'));
+    badge('b-money', effects.money, otherIncomeTotal());
+    badge('b-deductions', effects.deductions, num('itemized'));
+    const prior = num('priorTax') > 0;
+    $('b-penalty').textContent = prior ? (everything.safe ? 'No penalty' : 'Penalty possible') : 'Not added';
+    $('b-penalty').classList.toggle('on', prior);
+    $('penaltyNote').textContent = !prior ? 'Add last year\'s numbers to check.'
+      : everything.safe ? 'Enough is coming out of your paychecks to avoid a penalty, even if you owe a little.'
+      : everything.left > 0 ? `To avoid a penalty, have about ${usd(Math.ceil(everything.perCheckSafe))} more taken out of each paycheck.`
+      : 'There are no paychecks left. Paying the IRS by January 15 can still lower a penalty.';
+    $('dedHint').textContent = `Only helps if the total is more than ${usd(Tax.YEARS[everything.year].std[everything.status])}, the amount everyone gets tax free.`;
+
+    // Show me the math
+    const ln = (x, y, cls) => `<div class="ln ${cls || ''}"><span>${x}</span><span>${y}</span></div>`;
+    const more = (k, x, y, lines) =>
+      `<details data-k="${k}"${openCalc.has(k) ? ' open' : ''}><summary><span>${x}</span><span>${y}</span></summary><div class="more">${lines.filter(Boolean).join('')}</div></details>`;
+    const futureFit = full ? num('futureBonus') * Tax.SUPPLEMENTAL_RATE : 0;
+    const last = r.brackets.length - 1;
     const rows = [
-      more('income', 'Adjusted gross income', usd(r.agi), [
-        ln('Your taxable wages <small>Gross pay minus pre-tax deductions, an estimate for the full year. Should match your W-2 Box 1 at year end.</small>', usd(r.wages)),
-        spouseWages ? ln(`Spouse's taxable wages <small>${usd(sp.ytdW)} so far, plus ${sp.n} more paycheck${sp.n === 1 ? '' : 's'} at ${usd(sp.per, true)}</small>`, usd(spouseWages))
-          : r.status === 'mfj' ? ln("Spouse's taxable wages <small>Not entered yet. Add their paystub under Your household.</small>", usd(0)) : '',
-        ...otherIncome().map(([label, v]) => ln(label, usd(v))),
+      more('income', 'Everything you\'ll earn this year', usd(r.agi), [
+        ln('Your pay, minus what\'s set aside before taxes <small>An estimate for the full year. It should match box 1 of your W-2 next January.</small>', usd(r.wages)),
+        together ? (sp.wages ? ln(`Your spouse's pay <small>${usd(sp.ytdW)} so far, plus ${plural(sp.n, 'more paycheck')} at ${usd(sp.per, true)}</small>`, usd(sp.wages))
+          : ln('Your spouse\'s pay <small>Not added yet. Add their paycheck above.</small>', usd(0))) : '',
+        ...(full ? OTHER_INCOME.filter(([id]) => num(id)).map(([id, label]) => ln(label, usd(num(id)))) : []),
       ]),
-      ln(r.usedStd ? 'Standard deduction' : 'Itemized deductions', '−' + usd(r.deduction)),
-      ln('Taxable income', usd(r.taxable)),
-      more('brackets', 'Tax before credits', usd(r.before), r.brackets.map(b =>
-        ln(`${Math.round(b.rate * 100)}% on ${usd(b.amount)} <small>(${usd(b.lo)} to ${b.hi === Infinity ? 'and up' : usd(b.hi)})</small>`, usd(b.tax)))),
-      r.credits ? ln('Credits', '−' + usd(r.credits)) : '',
-      ln('Your federal income tax', usd(r.tax), 'tot'),
-      more('withheld', 'Withholding, projected', usd(r.withheld), [
-        ln('Withheld so far this year', usd(num('ytdFit'))),
-        ln(`${r.left} more paycheck${r.left === 1 ? '' : 's'} at ${usd(r.regFit, true)}`, usd(r.regFit * r.left)),
-        futureFit ? ln('Bonuses or vests still expected, at 22%', usd(futureFit)) : '',
-        spouseFit ? ln(`Spouse's withholding <small>${usd(sp.ytdF)} so far, plus ${sp.n} more at ${usd(sp.perFit, true)}</small>`, usd(spouseFit)) : '',
+      ln(r.usedStd ? 'The part that isn\'t taxed <small>Everyone gets this much tax free.</small>' : 'Your big deductions', '−' + usd(r.deduction)),
+      ln('The part that\'s taxed', usd(r.taxable)),
+      more('brackets', 'Tax on that part', usd(r.before), r.brackets.map((b, i) =>
+        ln(`${i === 0 ? 'The first' : i === last ? 'The last' : 'The next'} ${usd(b.amount)} is taxed at ${Math.round(b.rate * 100)}%`, usd(b.tax)))),
+      r.credits ? ln('Money off for kids and people you support', '−' + usd(r.credits)) : '',
+      ln('Your tax for the year', usd(r.tax), 'tot'),
+      more('withheld', 'Taken out by paychecks', usd(r.withheld), [
+        ln('Taken out so far this year', usd(num('ytdFit'))),
+        ln(`${plural(r.left, 'more paycheck')} at ${usd(r.regFit, true)}`, usd(r.regFit * r.left)),
+        futureFit ? ln('Bonus or stock still coming, at 22%', usd(futureFit)) : '',
+        together && sp.fit ? ln(`Your spouse's paychecks <small>${usd(sp.ytdF)} so far, plus ${sp.n} more at ${usd(sp.perFit, true)}</small>`, usd(sp.fit)) : '',
       ]),
-      ln('Top bracket', Math.round(r.marginal * 100) + '%'),
+      ln(owe ? 'What you\'ll owe' : back ? 'What comes back to you' : 'Difference', usd(Math.abs(r.gap)), 'tot'),
+      ln('Your top rate <small>Only your last dollars are taxed at this rate, not all of your pay.</small>', Math.round(r.marginal * 100) + '%'),
     ];
     $('rows').innerHTML = rows.filter(Boolean).join('');
-    for (const el of document.querySelectorAll('.spouse')) el.style.display = r.status === 'mfj' ? '' : 'none';
   }
 
-  document.querySelectorAll('input:not([type=file]):not(#hideWords),select').forEach(el => el.addEventListener('input', () => { el.classList.remove('from'); if (el.id === 'left') leftManual = el.value.trim() !== ''; if (el.id === 'payDate') payDateSet = el.value !== ''; if (el.id === 'spouseDate') spouseDateSet = true; if (el.id === 'spouseFreq') spouseFreqSet = true; if (el.id === 'spouseChecks') spouseChecksManual = el.value.trim() !== ''; compute(); }));
+  document.querySelectorAll('input:not([type=file]):not(#hideWords),select').forEach(el => el.addEventListener('input', () => {
+    el.classList.remove('from');
+    hideSample();
+    if (el.id === 'left') leftManual = el.value.trim() !== '';
+    if (el.id === 'payDate') payDateSet = el.value !== '';
+    if (el.id === 'freq') freqSet = true;
+    if (el.id === 'spouseDate') spouseDateSet = true;
+    if (el.id === 'spouseFreq') spouseFreqSet = true;
+    if (el.id === 'spouseChecks') spouseChecksManual = el.value.trim() !== '';
+    compute();
+  }));
   document.querySelectorAll('select').forEach(el => el.addEventListener('change', compute));
   // A date box reads as empty while it's half typed, so only fall back to the pay date once they leave it blank.
   $('spouseDate').addEventListener('change', e => { if (e.target.value === '') { spouseDateSet = false; compute(); } });
@@ -181,39 +298,37 @@
       grossCur: gc, pretaxCur: pc, grossYtd: gy, pretaxYtd: py,
       curFit: found.fitCur?.v, ytdFit: found.fitYtd?.v, oneOff: found.bonusCur?.v,
     };
-    let got = 0;
     for (const [id, v] of Object.entries(map)) {
       const tag = document.querySelector(`.tag[data-f="${id}"]`);
       if (tag) tag.textContent = '';
       $(id).classList.remove('from');
       if (v == null || v === '') {
         // A new stub replaces the old one: don't keep numbers from a previous file.
-        if (id === 'oneOff') $(id).value = '0';
-        else if (id === 'pretaxCur' || id === 'pretaxYtd') $(id).value = '0';
+        if (id === 'oneOff' || id === 'pretaxCur' || id === 'pretaxYtd') $(id).value = '0';
         else if (id !== 'freq') $(id).value = '';
         continue;
       }
       $(id).value = typeof v === 'number' ? fmtMoney(v) : v;
       $(id).classList.add('from');
-      if (tag) tag.textContent = 'from stub';
-      got++;
+      if (tag) tag.textContent = 'from your paystub';
     }
     leftManual = false;
     if (map.payDate) payDateSet = true;
+    if (map.freq) freqSet = true;
     const missing = ['grossCur', 'curFit', 'grossYtd', 'ytdFit', 'payDate'].filter(k => map[k] == null);
-    const names = { grossCur: 'Gross Pay (Current)', curFit: 'Federal Withholding (Current)', grossYtd: 'Gross Pay (YTD)', ytdFit: 'Federal Withholding (YTD)', payDate: 'pay date' };
+    const names = { grossCur: 'what you earned this paycheck', curFit: 'federal tax taken out this paycheck', grossYtd: 'what you earned so far this year', ytdFit: 'federal tax taken out so far this year', payDate: 'your payday' };
     setStatus(missing.length
-      ? `Found ${5 - missing.length} of 5 numbers. Couldn't find ${missing.map(k => names[k]).join(', ')}: type ${missing.length > 1 ? 'them' : 'it'} in. Check the orange fields against your stub.`
-      : 'Found your numbers. Check the orange fields against your stub.', missing.length > 2);
+      ? `Here's what we read from your paystub. We couldn't find ${missing.map(k => names[k]).join(', ')}, so please type ${missing.length > 1 ? 'them' : 'it'} in. Check the numbers outlined in orange against your stub.`
+      : 'Here\'s what we read from your paystub. Check the numbers outlined in orange against your stub.', missing.length > 2);
     const notes = [];
     if (found.fedTaxableCur && found.fedTaxableCur.how !== 'derived' && !found.grossCur)
-      notes.push('Your stub lists federal taxable pay but not gross pay, so we entered it as gross pay with no pre-tax deductions. The result is the same.');
+      notes.push('Your stub shows your taxed pay but not your total pay, so we entered the taxed pay with nothing set aside. The answer comes out the same.');
     else if (found.pretaxCur || found.pretaxYtd)
-      notes.push('We added up the Pre Tax Deductions (401(k), HSA, medical) on your stub. Check the totals.');
-    if (found.bonusCur) notes.push(`This check seems to include ${usd(found.bonusCur.v, true)} of bonus or stock pay. We leave it out of future checks.`);
-    $('derivedNote').innerHTML = notes.map(n => `<p class="warn"></p>`).join('');
+      notes.push('We added up the money set aside before taxes on your stub, like 401(k) and health insurance. Check the totals.');
+    if (found.bonusCur) notes.push(`This paycheck seems to include ${usd(found.bonusCur.v, true)} of bonus or stock. We leave it out of your future paychecks.`);
+    $('derivedNote').innerHTML = notes.map(() => '<p class="warn"></p>').join('');
     [...$('derivedNote').children].forEach((p, i) => p.textContent = notes[i]);
-    $('sampleNote').style.display = 'none';
+    hideSample();
     compute();
   }
 
@@ -342,12 +457,12 @@
   // ---------- remember inputs in this browser ----------
   const STORE = 'willIOwe.inputs.v1';
   const fields = () => [...document.querySelectorAll('input:not([type=file]):not(#hideWords),select')].filter(el => el.id);
-  const flagged = { payDate: () => payDateSet, left: () => leftManual, spouseDate: () => spouseDateSet, spouseFreq: () => spouseFreqSet, spouseChecks: () => spouseChecksManual };
+  const flagged = { payDate: () => payDateSet, freq: () => freqSet, left: () => leftManual, spouseDate: () => spouseDateSet, spouseFreq: () => spouseFreqSet, spouseChecks: () => spouseChecksManual };
   function saveInputs() {
     try {
       const o = {};
       for (const el of fields()) {
-        if (flagged[el.id] && !flagged[el.id]()) continue; // still auto-calculated
+        if (flagged[el.id] && !flagged[el.id]()) continue; // still filled in for them
         o[el.id] = el.value;
       }
       localStorage.setItem(STORE, JSON.stringify(o));
@@ -358,20 +473,41 @@
       const o = JSON.parse(localStorage.getItem(STORE) || 'null');
       if (!o) return;
       for (const [id, v] of Object.entries(o)) { const el = $(id); if (el && typeof v === 'string') el.value = v; }
-      payDateSet = 'payDate' in o; leftManual = 'left' in o; spouseDateSet = 'spouseDate' in o; spouseFreqSet = 'spouseFreq' in o; spouseChecksManual = 'spouseChecks' in o;
-      $('sampleNote').style.display = 'none';
+      payDateSet = 'payDate' in o; freqSet = 'freq' in o; leftManual = 'left' in o;
+      spouseDateSet = 'spouseDate' in o; spouseFreqSet = 'spouseFreq' in o; spouseChecksManual = 'spouseChecks' in o;
+      // Saved by an older version, before the start step existed: go straight to the answer.
+      if (!o.stage || o.stage === 'start') { if (!o.stage) { $('stage').value = '1'; $('source').value = 'manual'; } }
+      hideSample();
     } catch (e) { /* ignore a bad saved value */ }
   }
-  document.addEventListener('click', e => {
-    if (e.target.id !== 'clearSaved') return;
-    e.preventDefault();
-    try { localStorage.removeItem(STORE); } catch (err) { /* nothing to clear */ }
-    location.reload();
-  });
+
+  // ---------- steps and buttons ----------
+  const on = (id, fn) => $(id).addEventListener('click', e => { e.preventDefault(); fn(e); });
+  const begin = src => { setSource(src); setStage('1'); compute(); };
+  on('startPaystub', () => { begin('paystub'); $('file').click(); });
+  on('startManual', () => { begin('manual'); $('grossCur').focus(); });
+  on('useManual', () => { setSource('manual'); compute(); });
+  on('useStub', () => { setSource('paystub'); compute(); });
+  on('toStage2', () => { setStage('2'); compute(); $('stage2').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  on('toStage1', () => { setStage('1'); compute(); });
+  on('startOver', () => { setStage('start'); setSource(''); compute(); window.scrollTo({ top: 0 }); });
+  on('fileSolo', () => { $('status').value = 'single'; hideSample(); compute(); });
+  on('fileJoint', () => { $('status').value = 'mfj'; hideSample(); compute(); });
+  on('splitPay', () => { $('splitMode').value = 'pay'; compute(); });
+  on('splitEven', () => { $('splitMode').value = 'even'; compute(); });
+  on('showRedact', () => { $('redact').hidden = false; $('redact').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  on('clearSaved', () => { try { localStorage.removeItem(STORE); } catch (err) { /* nothing to clear */ } location.reload(); });
 
   $('rows').addEventListener('toggle', e => { const k = e.target.dataset && e.target.dataset.k; if (k) e.target.open ? openCalc.add(k) : openCalc.delete(k); }, true);
-  document.addEventListener('click', e => { if (e.target.id === 'leftReset') { e.preventDefault(); leftManual = false; compute(); } if (e.target.id === 'spouseChecksReset') { e.preventDefault(); spouseChecksManual = false; compute(); } });
+  document.addEventListener('click', e => {
+    if (e.target.id === 'leftReset') { e.preventDefault(); leftManual = false; compute(); }
+    if (e.target.id === 'spouseChecksReset') { e.preventDefault(); spouseChecksManual = false; compute(); }
+    if (e.target.id === 'gutChange') { e.preventDefault(); $('freq').focus(); }
+  });
+
   $('payDate').value = isoLocal(new Date());
   restoreInputs();
+  setStage($('stage').value || 'start');
+  setSource($('source').value);
   compute();
 }
