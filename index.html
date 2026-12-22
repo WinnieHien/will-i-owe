@@ -88,7 +88,8 @@ input.from{border-color:var(--acc)}
 .gutbtns{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:10px}
 .hl{border-color:var(--acc)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 28%,transparent)}
 .filing{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
-.filing .q{font-weight:500;margin-bottom:8px}
+.filing .q,.deps .q{font-weight:500;margin-bottom:8px}
+.deps{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
 .spouse h3{font-size:17px;margin:22px 0 0;font-weight:600}
 details{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
 summary{cursor:pointer;font-weight:500;min-height:32px}
@@ -260,6 +261,14 @@ footer ul{margin:6px 0 12px;padding-left:20px}
       </details>
     </div>
 
+    <div class="deps">
+      <div class="q">Do you have kids or support anyone else?</div>
+      <div class="grid">
+        <div><label for="kids">Kids under 17<br><span class="hint">Each one lowers your tax with the child tax credit</span></label><input id="kids" inputmode="numeric" value="0"></div>
+        <div><label for="otherDeps">Other dependents<br><span class="hint">Like a parent you support or a child 17 or older</span></label><input id="otherDeps" inputmode="numeric" value="0"></div>
+      </div>
+    </div>
+
     <div class="spouse">
       <h3>Your spouse's paycheck</h3>
       <div class="tbl">
@@ -288,14 +297,6 @@ footer ul{margin:6px 0 12px;padding-left:20px}
   <section class="card only-s2" id="stage2">
     <h2>Does any of this apply to you?</h2>
     <p class="hint" style="font-size:15px">Open anything that fits and add it. Skip the rest.</p>
-
-    <details class="ask">
-      <summary><span>I have kids or support someone</span><span class="badge" id="b-kids">Not added</span></summary>
-      <div class="grid">
-        <div><label for="kids">Kids under 17</label><input id="kids" inputmode="numeric" value="0"></div>
-        <div><label for="otherDeps">Other people you support<br><span class="hint">Like a parent or an older child</span></label><input id="otherDeps" inputmode="numeric" value="0"></div>
-      </div>
-    </details>
 
     <details class="ask">
       <summary><span>I got or expect a bonus or stock from work</span><span class="badge" id="b-bonus">Not added</span></summary>

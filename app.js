@@ -90,16 +90,16 @@
       year: Tax.yearFor(pd), status: $('status').value, freq: $('freq').value, payDate: pd, left,
       ytdWages: Math.max(0, num('grossYtd') - num('pretaxYtd')), ytdFit: num('ytdFit'),
       curWages: Math.max(0, num('grossCur') - num('pretaxCur')), curFit: num('curFit'),
-      oneOff: num('oneOff'), spouseWages: sp.wages, spouseFit: sp.fit,
+      kids: num('kids'), otherDeps: num('otherDeps'), oneOff: num('oneOff'), spouseWages: sp.wages, spouseFit: sp.fit,
     };
     const extras = {
-      kids: num('kids'), otherDeps: num('otherDeps'), otherIncome: otherIncomeTotal(), itemized: num('itemized'),
+      otherIncome: otherIncomeTotal(), itemized: num('itemized'),
       futureBonus: num('futureBonus'), priorTax: num('priorTax'), priorAgi: num('priorAgi'),
     };
     const paychecks = Tax.project(base); // Stage 1: your job (and your spouse's) only
     const everything = Tax.project({ ...base, ...extras }); // Stage 2: the full picture
     const without = keys => everything.gap - Tax.project({ ...base, ...extras, ...Object.fromEntries(keys.map(k => [k, 0])) }).gap;
-    const effects = { kids: without(['kids', 'otherDeps']), bonus: without(['futureBonus']), money: without(['otherIncome']), deductions: without(['itemized']) };
+    const effects = { bonus: without(['futureBonus']), money: without(['otherIncome']), deductions: without(['itemized']) };
     gutCheck(pd, left);
     render(paychecks, everything, sp, effects);
     saveInputs();
@@ -192,7 +192,6 @@
       el.textContent = !has ? 'Not added' : Math.abs(d) < 5 ? 'No change' : d > 0 ? `Adds ${usd(round10(d))}` : `Saves ${usd(round10(-d))}`;
       el.classList.toggle('on', !!has);
     };
-    badge('b-kids', effects.kids, num('kids') || num('otherDeps'));
     badge('b-bonus', effects.bonus, num('futureBonus') || num('oneOff'));
     badge('b-money', effects.money, otherIncomeTotal());
     badge('b-deductions', effects.deductions, num('itemized'));
