@@ -141,19 +141,19 @@
   // One row of the math. The label is the tax term (the paystub's own where there is one);
   // the plain explanation and any breakdown sit one click deeper.
   const slug = t => String(t).toLowerCase().replace(/[^a-z]+/g, '-');
-  function mrow(label, cells, note, lines, cls) {
+  function mrow(label, cells, note, lines, cls, tag) {
     const k = slug(label), cs = Array.isArray(cells) ? cells : [cells];
     // Colour says why a line helps or hurts: things that lower what you owe are green, what's left to pay is amber.
     const tone = { 'Federal Withholding': 'good', 'Refund': 'good', 'Balance due': 'owe' }[label];
     cls = [cls, tone].filter(Boolean).join(' ');
-    return `<details class="mrow${cs.length > 1 ? ' c4' : ''}${cls ? ' ' + cls : ''}" data-k="${k}"${openCalc.has(k) ? ' open' : ''}><summary><span>${label}</span>${cs.map(c => `<span>${/^−/.test(c) ? `<span class="neg">${c}</span>` : c}</span>`).join('')}</summary>` +
+    return `<details class="mrow${cs.length > 1 ? ' c4' : ''}${cls ? ' ' + cls : ''}" data-k="${k}"${openCalc.has(k) ? ' open' : ''}><summary><span>${label}${tag ? ` <small class="on">${tag}</small>` : ''}</span>${cs.map(c => `<span>${/^−/.test(c) ? `<span class="neg">${c}</span>` : c}</span>`).join('')}</summary>` +
       `<div class="more">${note ? `<p class="note">${note}</p>` : ''}${(lines || []).filter(Boolean).join('')}</div></details>`;
   }
   // The math reads as three steps, each ending in its answer: what gets taxed, what that costs, what you've already paid.
   const blk = (cls, title, term, plain, rows) => `<section class="mblk ${cls}"><h4><span>${title}</span><small>${term}</small></h4><p class="bl">${plain}</p>${rows.filter(Boolean).join('')}</section>`;
   const steps = (A, B, C, last, head) => (head || '') +
     blk('g', 'What gets taxed', 'Taxable income', 'Your income, minus what you get to subtract before tax.', A) +
-    blk('a', 'What that costs', 'Total tax', 'The tax on that income, minus any credits.', B) +
+    blk('a', 'What that costs', 'Total tax', 'Your tax bill: the tax on that income, minus any credits.', B) +
     blk('b', 'What you\'ve already paid', last, 'Your total tax, minus what your paychecks already covered.', C);
   const srow = (label, cells) => mrow(label, cells, '', [], 'static sub');
   const NOTE = {
@@ -161,7 +161,7 @@
     taxable: 'What\'s left to be taxed.',
     tax: 'The tax on your taxable income, worked out one bracket at a time.',
     credits: 'Money off your tax itself, for kids and people you support. A deduction lowers your income. A credit lowers the tax.',
-    total: 'What you owe the IRS for the year.',
+    total: 'Your tax bill for the year, before what your paychecks have already covered.',
     withholding: 'Taken out of paychecks to pay federal income tax.',
     rate: 'Only your last dollars are taxed at this rate, not all of your pay.',
   };
@@ -264,7 +264,7 @@
     ]));
     A.push(mrow('Standard deduction', '−' + usd(paychecks.deduction), NOTE.deduction + ' Each of you gets your own.'));
     A.push(mrow('Taxable income', usd(paychecks.taxable), NOTE.taxable));
-    B.push(mrow('Income tax', usd(round10(paychecks.before)), 'What the IRS figures on your combined pay, worked out one bracket at a time.', bl(paychecks.brackets, '')));
+    B.push(mrow('Income tax', usd(round10(paychecks.before)), 'What the IRS figures on your combined pay, worked out one bracket at a time.', bl(paychecks.brackets, ''), '', 'on ' + usd(paychecks.taxable)));
     if (paychecks.credits) B.push(mrow('Tax credits', '−' + usd(round10(Math.min(paychecks.credits, paychecks.before))), NOTE.credits));
     if (full && Math.abs(extra) >= 5) {
       B.push(mrow('Tax on paychecks', usd(c.final[2]), 'The tax on your two paychecks.'));
@@ -469,7 +469,7 @@
     ];
     const B = [
       mrow('Income tax', usd(r.before), NOTE.tax, r.brackets.map((b, i) =>
-        ln(`${i === 0 ? 'The first' : i === last ? 'The last' : 'The next'} ${usd(b.amount)} is taxed at ${Math.round(b.rate * 100)}%`, usd(b.tax)))),
+        ln(`${i === 0 ? 'The first' : i === last ? 'The last' : 'The next'} ${usd(b.amount)} is taxed at ${Math.round(b.rate * 100)}%`, usd(b.tax))), '', 'on ' + usd(r.taxable)),
       r.credits ? mrow('Tax credits', '−' + usd(r.credits), NOTE.credits) : '',
       mrow('Total tax', usd(r.tax), NOTE.total, [], 'tot'),
     ];
