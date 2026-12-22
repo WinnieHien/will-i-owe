@@ -214,15 +214,15 @@ footer ul{margin:6px 0 12px;padding-left:20px}
 
     <div class="tbl">
       <div></div><div class="ch">This paycheck</div><div class="ch">So far this year</div>
-      <div class="rl">What you earned<span class="hint">Before anything comes out</span></div>
-      <input id="grossCur" inputmode="decimal" value="5,000.00" aria-label="What you earned, this paycheck">
-      <input id="grossYtd" inputmode="decimal" value="130,000.00" aria-label="What you earned, so far this year">
-      <div class="rl">Set aside before taxes<span class="hint">Like 401(k) or health insurance</span></div>
-      <input id="pretaxCur" inputmode="decimal" value="0" aria-label="Set aside before taxes, this paycheck">
-      <input id="pretaxYtd" inputmode="decimal" value="0" aria-label="Set aside before taxes, so far this year">
-      <div class="rl">Taken out for federal tax<span class="hint">Just federal income tax</span></div>
-      <input id="curFit" inputmode="decimal" value="600.00" aria-label="Taken out for federal tax, this paycheck">
-      <input id="ytdFit" inputmode="decimal" value="15,600.00" aria-label="Taken out for federal tax, so far this year">
+      <div class="rl">Gross Pay<span class="hint">What you earned before anything comes out</span></div>
+      <input id="grossCur" inputmode="decimal" value="5,000.00" aria-label="Gross Pay, this paycheck">
+      <input id="grossYtd" inputmode="decimal" value="130,000.00" aria-label="Gross Pay, so far this year">
+      <div class="rl">Pre-tax deductions<span class="hint">Set aside before paying taxes, like 401(k) or health insurance</span></div>
+      <input id="pretaxCur" inputmode="decimal" value="0" aria-label="Pre-tax deductions, this paycheck">
+      <input id="pretaxYtd" inputmode="decimal" value="0" aria-label="Pre-tax deductions, so far this year">
+      <div class="rl">Federal Withholding<span class="hint">Taken out to pay federal income tax</span></div>
+      <input id="curFit" inputmode="decimal" value="600.00" aria-label="Federal Withholding, this paycheck">
+      <input id="ytdFit" inputmode="decimal" value="15,600.00" aria-label="Federal Withholding, so far this year">
     </div>
     <div class="gut" id="gut"></div>
     <div id="derivedNote"></div>
@@ -235,9 +235,9 @@ footer ul{margin:6px 0 12px;padding-left:20px}
     <details class="stubhelp">
       <summary>Where's this on my paystub?</summary>
       <ul>
-        <li><b>What you earned</b> is usually called Gross Pay, Total Gross or Total Earnings.</li>
-        <li><b>Set aside before taxes</b> is the total of Pre Tax Deductions: 401(k), HSA, FSA, medical, dental and vision.</li>
-        <li><b>Taken out for federal tax</b> is Federal Withholding, Federal Income Tax, Fed W/H or FIT. Skip Social Security (OASDI), Medicare and state tax.</li>
+        <li><b>Gross Pay</b> is sometimes called Total Gross or Total Earnings.</li>
+        <li><b>Pre-tax deductions</b> is the total of 401(k), HSA, FSA, medical, dental and vision.</li>
+        <li><b>Federal Withholding</b> is sometimes called Federal Income Tax, Fed W/H or FIT. Skip Social Security (OASDI), Medicare and state tax.</li>
         <li><b>So far this year</b> is the YTD column. <b>This paycheck</b> is the Current column.</li>
       </ul>
     </details>
@@ -261,15 +261,15 @@ footer ul{margin:6px 0 12px;padding-left:20px}
       <h3>Your spouse's paycheck</h3>
       <div class="tbl">
         <div></div><div class="ch">This paycheck</div><div class="ch">So far this year</div>
-        <div class="rl">What they earned<span class="hint">Before anything comes out</span></div>
-        <input id="spouseGross" inputmode="decimal" value="0" aria-label="What your spouse earned, this paycheck">
-        <input id="spouseGrossYtd" inputmode="decimal" value="" placeholder="We'll estimate" aria-label="What your spouse earned, so far this year">
-        <div class="rl">Set aside before taxes<span class="hint">Like 401(k) or health insurance</span></div>
-        <input id="spousePretax" inputmode="decimal" value="0" aria-label="Your spouse's money set aside before taxes, this paycheck">
-        <input id="spousePretaxYtd" inputmode="decimal" value="" placeholder="We'll estimate" aria-label="Your spouse's money set aside before taxes, so far this year">
-        <div class="rl">Taken out for federal tax<span class="hint">Just federal income tax</span></div>
-        <input id="spouseFitCur" inputmode="decimal" value="0" aria-label="Taken out of your spouse's paycheck for federal tax, this paycheck">
-        <input id="spouseFitYtd" inputmode="decimal" value="" placeholder="We'll estimate" aria-label="Taken out of your spouse's paycheck for federal tax, so far this year">
+        <div class="rl">Gross Pay<span class="hint">What you earned before anything comes out</span></div>
+        <input id="spouseGross" inputmode="decimal" value="0" aria-label="Your spouse's Gross Pay, this paycheck">
+        <input id="spouseGrossYtd" inputmode="decimal" value="" placeholder="We'll estimate" aria-label="Your spouse's Gross Pay, so far this year">
+        <div class="rl">Pre-tax deductions<span class="hint">Set aside before paying taxes, like 401(k) or health insurance</span></div>
+        <input id="spousePretax" inputmode="decimal" value="0" aria-label="Your spouse's Pre-tax deductions, this paycheck">
+        <input id="spousePretaxYtd" inputmode="decimal" value="" placeholder="We'll estimate" aria-label="Your spouse's Pre-tax deductions, so far this year">
+        <div class="rl">Federal Withholding<span class="hint">Taken out to pay federal income tax</span></div>
+        <input id="spouseFitCur" inputmode="decimal" value="0" aria-label="Your spouse's Federal Withholding, this paycheck">
+        <input id="spouseFitYtd" inputmode="decimal" value="" placeholder="We'll estimate" aria-label="Your spouse's Federal Withholding, so far this year">
       </div>
       <div class="grid">
         <div><label for="spouseDate">Their last payday</label><input id="spouseDate" type="date"></div>

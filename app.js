@@ -165,7 +165,7 @@
         `<div></div><div class="h">You</div><div class="h">Your spouse</div>` +
         row('Share of your pay', tot ? pct(yw / tot) : '—', tot ? pct(sw / tot) : '—') +
         row('Share of the tax', usd(round10(shareY)), usd(round10(shareS))) +
-        row('Taken out by paychecks', usd(round10(takenY)), usd(round10(takenS))) +
+        row('Federal Withholding', usd(round10(takenY)), usd(round10(takenS))) +
         row('Where that leaves you', state(gapY), state(gapS), 'res') +
         row('To even it out', fix(gapY, paychecks.left), fix(gapS, sp.n));
       $('splitHow').textContent = even ? 'We split your tax evenly between you.' : 'We split your tax by how much each of you earns.';
@@ -213,7 +213,7 @@
     const last = r.brackets.length - 1;
     const rows = [
       more('income', 'Everything you\'ll earn this year', usd(r.agi), [
-        ln('Your pay, minus what\'s set aside before taxes <small>An estimate for the full year. It should match box 1 of your W-2 next January.</small>', usd(r.wages)),
+        ln('Your Gross Pay, minus Pre-tax deductions <small>An estimate for the full year. It should match box 1 of your W-2 next January.</small>', usd(r.wages)),
         together ? (sp.wages ? ln(`Your spouse's pay <small>${usd(sp.ytdW)} so far, plus ${plural(sp.n, 'more paycheck')} at ${usd(sp.per, true)}</small>`, usd(sp.wages))
           : ln('Your spouse\'s pay <small>Not added yet. Add their paycheck above.</small>', usd(0))) : '',
         ...(full ? OTHER_INCOME.filter(([id]) => num(id)).map(([id, label]) => ln(label, usd(num(id)))) : []),
@@ -224,8 +224,8 @@
         ln(`${i === 0 ? 'The first' : i === last ? 'The last' : 'The next'} ${usd(b.amount)} is taxed at ${Math.round(b.rate * 100)}%`, usd(b.tax)))),
       r.credits ? ln('Money off for kids and people you support', '−' + usd(r.credits)) : '',
       ln('Your tax for the year', usd(r.tax), 'tot'),
-      more('withheld', 'Taken out by paychecks', usd(r.withheld), [
-        ln('Taken out so far this year', usd(num('ytdFit'))),
+      more('withheld', 'Federal Withholding <small>Taken out of paychecks to pay federal income tax</small>', usd(r.withheld), [
+        ln('Federal Withholding so far this year', usd(num('ytdFit'))),
         ln(`${plural(r.left, 'more paycheck')} at ${usd(r.regFit, true)}`, usd(r.regFit * r.left)),
         futureFit ? ln('Bonus or stock still coming, at 22%', usd(futureFit)) : '',
         together && sp.fit ? ln(`Your spouse's paychecks <small>${usd(sp.ytdF)} so far, plus ${sp.n} more at ${usd(sp.perFit, true)}</small>`, usd(sp.fit)) : '',
@@ -316,15 +316,15 @@
     if (map.payDate) payDateSet = true;
     if (map.freq) freqSet = true;
     const missing = ['grossCur', 'curFit', 'grossYtd', 'ytdFit', 'payDate'].filter(k => map[k] == null);
-    const names = { grossCur: 'what you earned this paycheck', curFit: 'federal tax taken out this paycheck', grossYtd: 'what you earned so far this year', ytdFit: 'federal tax taken out so far this year', payDate: 'your payday' };
+    const names = { grossCur: 'Gross Pay for this paycheck', curFit: 'Federal Withholding for this paycheck', grossYtd: 'Gross Pay so far this year', ytdFit: 'Federal Withholding so far this year', payDate: 'your payday' };
     setStatus(missing.length
       ? `Here's what we read from your paystub. We couldn't find ${missing.map(k => names[k]).join(', ')}, so please type ${missing.length > 1 ? 'them' : 'it'} in. Check the numbers outlined in orange against your stub.`
       : 'Here\'s what we read from your paystub. Check the numbers outlined in orange against your stub.', missing.length > 2);
     const notes = [];
     if (found.fedTaxableCur && found.fedTaxableCur.how !== 'derived' && !found.grossCur)
-      notes.push('Your stub shows your taxed pay but not your total pay, so we entered the taxed pay with nothing set aside. The answer comes out the same.');
+      notes.push('Your stub shows your taxed pay but not your total pay, so we entered the taxed pay with no Pre-tax deductions. The answer comes out the same.');
     else if (found.pretaxCur || found.pretaxYtd)
-      notes.push('We added up the money set aside before taxes on your stub, like 401(k) and health insurance. Check the totals.');
+      notes.push('We added up the Pre-tax deductions on your stub, like 401(k) and health insurance. Check the totals.');
     if (found.bonusCur) notes.push(`This paycheck seems to include ${usd(found.bonusCur.v, true)} of bonus or stock. We leave it out of your future paychecks.`);
     $('derivedNote').innerHTML = notes.map(() => '<p class="warn"></p>').join('');
     [...$('derivedNote').children].forEach((p, i) => p.textContent = notes[i]);
