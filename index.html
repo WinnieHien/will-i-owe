@@ -226,20 +226,22 @@ footer ul{margin:6px 0 12px;padding-left:20px}
     <div class="layB">
       <div class="mathbox">
         <button type="button" class="actbtn" id="mathBtn" aria-expanded="false" aria-controls="mathPanel"><b id="mathTitle">How did you get this?</b><span id="mathSub">Step by step</span></button>
-        <div class="mathpanel" id="mathPanel" hidden><div class="calc" id="rows"></div></div>
-      </div>
-      <div class="coverbox" id="coverBox">
-        <button type="button" class="actbtn" id="coverBtn" aria-expanded="false" aria-controls="coverPanel"><b id="coverTitle">Who's covering what?</b><span>Who owes what, and how to even it out</span></button>
-        <div class="mathpanel" id="coverPanel" hidden>
-          <div class="seg splitseg" role="group" aria-label="How to split the tax"><button type="button" data-split="pay">Split by pay <em>Recommended</em></button><button type="button" data-split="even">Split evenly</button></div>
-          <p class="evennote" hidden></p>
-          <div class="split" id="split">
-            <div><b id="splitTitle"></b></div>
-            <div class="sgrid" id="splitGrid"></div>
-            <div class="hint" id="splitShared"></div>
+        <div class="mathpanel" id="mathPanel" hidden>
+          <div class="calc" id="rows"></div>
+        <div class="coverbox" id="coverBox">
+          <button type="button" class="actbtn" id="coverBtn" aria-expanded="false" aria-controls="coverPanel"><b id="coverTitle">Who's covering what?</b><span>Who owes what, and how to even it out</span></button>
+          <div class="mathpanel" id="coverPanel" hidden>
+            <div class="seg splitseg" role="group" aria-label="How to split the tax"><button type="button" data-split="pay">Split by pay <em>Recommended</em></button><button type="button" data-split="even">Split evenly</button></div>
+            <p class="evennote" hidden></p>
+            <div class="split" id="split">
+              <div><b id="splitTitle"></b></div>
+              <div class="sgrid" id="splitGrid"></div>
+              <div class="hint" id="splitShared"></div>
+            </div>
+            <button type="button" class="actbtn small" id="fullBtn" aria-expanded="false" aria-controls="fullPanel"><b>See each person's full math</b></button>
+            <div id="fullPanel" hidden><div class="calc calc4" id="eachRows"></div></div>
           </div>
-          <button type="button" class="actbtn small" id="fullBtn" aria-expanded="false" aria-controls="fullPanel"><b>See each person's full math</b></button>
-          <div id="fullPanel" hidden><div class="calc calc4" id="eachRows"></div></div>
+        </div>
         </div>
       </div>
     </div>
