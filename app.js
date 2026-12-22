@@ -118,15 +118,15 @@
     const need = p => p.safe ? 0 : Math.max(0, p.safeTarget - p.withheld);
     const xinc = {
       total: xTotal, pd, year: xWith.year, left, sideWork: num('incSideWork'), investing: num('incDividends') + num('incGains'),
-      tax: Math.max(0, xWith.tax - xWithout.tax), // what this income adds to the year's tax
-      pay: Math.max(0, xWith.gap - Math.max(0, xWithout.gap)), // still owed because of it, after any paycheck surplus; the paycheck's own shortfall stays in the paycheck answer
+      rate: xWith.marginal,
+      tax: xTotal * xWith.marginal, // a simple estimate: the amount at the top rate
+      pay: Math.max(0, xTotal * xWith.marginal - Math.max(0, -xWithout.gap)), // after any paycheck surplus; the paycheck's own shortfall stays in the paycheck answer
       min: Math.max(0, need(xWith) - need(xWithout)), safe: xWith.safe,
     };
     // Is 22% enough for the bonus still coming? We know their top rate, so we can say.
     let bonus = null;
     if (num('futureBonus') > 0) {
-      const taxOn = Math.max(0, everything.tax - Tax.project({ ...base, ...extras, futureBonus: 0 }).tax);
-      bonus = { short: taxOn - num('futureBonus') * Tax.SUPPLEMENTAL_RATE, top: everything.marginal };
+      bonus = { short: num('futureBonus') * (everything.marginal - Tax.SUPPLEMENTAL_RATE), top: everything.marginal };
     }
     renderBonus(bonus, seen, pd);
     gutCheck(pd, left);
@@ -225,41 +225,47 @@
     el.style.display = b ? '' : 'none';
     if (!b) return;
     const top = Math.round(b.top * 100), flat = Math.round(Tax.SUPPLEMENTAL_RATE * 100);
-    el.textContent = b.short >= 25
-      ? `${flat}% is a little low for this bonus. Your top rate is ${top}%, so about ${usd(round10(b.short))} of it would be left to pay in April. We'd suggest raising the percent taken out of your bonus to match your top rate, if your employer or stock plan lets you. If not, a bit extra on each paycheck works, and so does a quarterly payment later. Any of these is an easy fix.`
-      : b.short <= -25
-        ? `👍 ${flat}% is more than enough. Your top rate is ${top}%, so a little of this comes back to you as a refund.`
-        : `👍 ${flat}% is about right for this bonus. Your top rate is ${top}%.`;
+    if (b.short >= 25) {
+      el.innerHTML = `<div style="font-weight:500">Your employer takes out about ${flat}%. Your top rate is ${top}%, so plan on roughly ${usd(round10(b.short))} more in April.</div>
+        <p style="margin:6px 0 0">Asking your employer to take out ${top}% on it would cover it, if they let you. This is an estimate.</p>
+        <details><summary>Other ways to cover it</summary><p style="margin:6px 0 0">A bit extra on each paycheck works, on step 4(c) of your W-4. So does a quarterly payment to the IRS later. Any of these is an easy fix.</p></details>`;
+    } else el.textContent = b.short <= -25
+      ? `👍 ${flat}% is more than enough. Your top rate is ${top}%, so a little of this comes back to you as a refund.`
+      : `👍 ${flat}% is about right for this bonus. Your top rate is ${top}%.`;
   }
 
-  // Income outside the paycheck, answered with estimated tax payments.
+  // Income outside the paycheck: one plain estimate, with the how and when to pay behind a fold.
   const longDate = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  let xFold = false;
   function renderExtra(x) {
     const out = $('xout');
-    if (!(x.total > 0)) { out.innerHTML = '<p class="hint" style="font-size:15px">Add anything above to see what it adds to your tax and when to pay.</p>'; return; }
+    if (!(x.total > 0)) { out.innerHTML = '<p class="hint" style="font-size:15px">Add anything above to see roughly what you\'ll owe on it.</p>'; return; }
     const today = new Date(x.pd.getFullYear(), x.pd.getMonth(), x.pd.getDate());
     const dates = Tax.estimatedDueDates(x.year).filter(d => d >= today);
-    const k = dates.length, owe = round10(x.pay);
+    const k = dates.length, owe = round10(x.pay), pct = Math.round(x.rate * 100);
     const parts = [];
-    parts.push(Math.abs(x.tax) < 5 ? '<div class="xbig">This doesn\'t change your tax for the year.</div>'
-      : `<div class="xbig">This adds about <em>${usd(round10(x.tax))}</em> to your tax for the year.</div>`);
+    parts.push(`<div class="xbig">You'll owe roughly <em>${usd(round10(x.tax))}</em> in taxes on this.</div>`);
+    parts.push(`<p>That's about ${pct} cents of every dollar. ${pct > 10 ? 'Your earlier income already fills the lower rates, so this lands at your top rate. ' : 'That\'s the lowest rate. '}It isn't taxed more because of what kind of income it is. This is an estimate.</p>`);
+    if (x.sideWork > 0) parts.push('<p class="warn">Side work also owes self-employment tax, roughly 14% of what you net. It isn\'t in these numbers yet.</p>');
+    const fold = [];
     if (x.pay < 5) {
-      parts.push('<p>Your paychecks already take out enough to cover it, so there\'s nothing to send the IRS on top.</p>');
+      fold.push('<p>Your paychecks already take out enough to cover this, so there\'s nothing to send the IRS on top.</p>');
     } else if (!k) {
-      parts.push(`<p>If you do nothing, you'd owe about ${usd(owe)} more in April.</p>`);
+      fold.push(`<p>If you do nothing, you'd owe about ${usd(owe)} more in April.</p>`);
     } else {
-      parts.push(x.safe
+      fold.push(x.safe
         ? `<p>If you do nothing, you'd owe about ${usd(owe)} more in April. That's small enough that you likely won't get a penalty. To skip the surprise bill, pay as you go:</p>`
         : `<p>If you do nothing, you'd owe about ${usd(owe)} more in April, and likely a penalty. Pay it in ${k === 1 ? 'one payment' : k + ' payments'} instead:</p>`);
-      parts.push(`<div class="xsched">${dates.map(d => `<span>${longDate(d)}</span><b>${usd(Math.ceil(x.pay / k))}</b>`).join('')}</div>`);
-      if (!x.safe && x.min >= 5 && x.min < x.pay - 5) parts.push(`<p class="meta">To just avoid a penalty, about ${usd(Math.ceil(x.min / k))} per payment is enough.</p>`);
-      parts.push('<p class="meta">Pay at <a href="https://www.irs.gov/payments" target="_blank" rel="noopener noreferrer">irs.gov/payments</a> and choose "Estimated tax". If the 15th falls on a weekend or holiday, it\'s due the next business day.</p>');
-      if (x.left > 0) parts.push(`<p class="meta">Prefer not to make payments? Have about ${usd(Math.ceil(x.pay / x.left))} more taken out of each of your ${plural(x.left, 'paycheck')} instead, on step 4(c) of your W-4. The IRS treats tax taken out of paychecks as if it were paid evenly all year, so this works even late in the year.</p>`);
+      fold.push(`<div class="xsched">${dates.map(d => `<span>${longDate(d)}</span><b>${usd(Math.ceil(x.pay / k))}</b>`).join('')}</div>`);
+      if (!x.safe && x.min >= 5 && x.min < x.pay - 5) fold.push(`<p class="meta">To just avoid a penalty, about ${usd(Math.ceil(x.min / k))} per payment is enough.</p>`);
+      fold.push('<p class="meta">Pay at <a href="https://www.irs.gov/payments" target="_blank" rel="noopener noreferrer">irs.gov/payments</a> and choose "Estimated tax". If the 15th falls on a weekend or holiday, it\'s due the next business day.</p>');
+      if (x.left > 0) fold.push(`<p class="meta">Prefer not to make payments? Have about ${usd(Math.ceil(x.pay / x.left))} more taken out of each of your ${plural(x.left, 'paycheck')} instead, on step 4(c) of your W-4. The IRS treats tax taken out of paychecks as if it were paid evenly all year, so this works even late in the year.</p>`);
     }
-    if (x.sideWork > 0) parts.push('<p class="warn">Side work also owes self-employment tax, roughly 14% of what you net. It isn\'t in these numbers yet.</p>');
-    if (x.investing > 0) parts.push('<p class="warn">We tax everything here like regular pay. Dividends from stocks you\'ve held a while and profit on things you owned over a year are often taxed lower, so this may run a little high.</p>');
+    if (x.investing > 0) fold.push('<p class="meta">Dividends from stocks you\'ve held a while and profit on things you owned over a year are often taxed lower, so the estimate may run a little high.</p>');
+    parts.push(`<details id="xFold"${xFold ? ' open' : ''}><summary>When and how to pay it</summary>${fold.join('')}</details>`);
     out.innerHTML = parts.join('');
   }
+  $('xout').addEventListener('toggle', e => { if (e.target.id === 'xFold') xFold = e.target.open; }, true);
 
   function render(paychecks, everything, sp, effects, xinc) {
     const full = stage() === '2';
