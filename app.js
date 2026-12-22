@@ -170,7 +170,7 @@
   const deductionNote = status => `The amount the IRS lets everyone subtract from income before tax. This amount is for ${STATUS_NAME[status] || 'your filing status'}.`;
   const NOTE = {
     taxable: 'What\'s left to be taxed.',
-    tax: 'The tax on your taxable income, worked out one bracket at a time.',
+    tax: 'The tax on your taxable income. Income is taxed in slices, and each slice has its own rate.',
     credits: 'Money off your tax itself, for kids and people you support.',
     withholding: 'Taken out of paychecks to pay federal income tax.',
     rate: 'Only your last dollars are taxed at this rate, not all of your pay.',
@@ -232,12 +232,12 @@
     A.push(mrow('Standard deduction', ['−' + usd(std), '−' + usd(std), '−' + usd(paychecks.deduction)], 'The amount the IRS lets everyone subtract from income before tax. You and your spouse each get the Single amount, and together you get the Married filing jointly amount.'));
     A.push(mrow('Taxable income', [money(yw - std), money(sw - std), usd(paychecks.taxable)], NOTE.taxable + ' A green minus is a standard deduction you don\'t use. It lowers the tax on your partner\'s pay.'));
     if (even) {
-      B.push(mrow('Income tax, filing jointly', ['', '', usd(round10(paychecks.before))], 'What the IRS figures on your combined pay.'));
+      B.push(mrow('Income tax, filing jointly', ['', '', usd(round10(paychecks.before))], 'The tax on your combined taxable income when you file together.'));
       if (paychecks.credits) B.push(mrow('Tax credits', ['', '', '−' + usd(round10(Math.min(paychecks.credits, paychecks.before)))], NOTE.credits));
     } else {
       B.push(mrow('Tax as single filers', m3(c.alone), 'What each of you would owe if you were single. Being married is what saves you the difference below.', aloneLines));
       B.push(mrow('Joint filing savings', m3(c.saving), 'Couples get wider tax brackets, and any standard deduction one of you doesn\'t use goes to the other. Shared by how much each of you earns.', jointLines));
-      B.push(mrow('Income tax, filing jointly', m3(c.joint), 'What the IRS figures on your combined pay.', [], 'sub'));
+      B.push(mrow('Income tax, filing jointly', m3(c.joint), 'The tax on your combined taxable income when you file together.', [], 'sub'));
       if (paychecks.credits) B.push(mrow('Tax credits', m3(c.credit), NOTE.credits + ' Shared by how much each of you earns.'));
     }
     B.push(mrow(full ? 'Tax on paychecks' : 'Total tax', m3(c.final), full ? 'The tax on your two paychecks.' : totalNote(full), [], full ? 'sub' : 'tot'));
@@ -279,7 +279,7 @@
     ]));
     A.push(mrow('Standard deduction', '−' + usd(paychecks.deduction), deductionNote(r.status)));
     A.push(mrow('Taxable income', usd(paychecks.taxable), NOTE.taxable));
-    B.push(mrow('Income tax', usd(round10(paychecks.before)), 'What the IRS figures on your combined pay, worked out one bracket at a time.', bl(paychecks.brackets, ''), '', 'on ' + usd(paychecks.taxable)));
+    B.push(mrow('Income tax', usd(round10(paychecks.before)), 'The tax on your combined taxable income. Income is taxed in slices, and each slice has its own rate.', bl(paychecks.brackets, ''), '', 'on ' + usd(paychecks.taxable)));
     if (paychecks.credits) B.push(mrow('Tax credits', '−' + usd(round10(Math.min(paychecks.credits, paychecks.before))), NOTE.credits));
     if (full && Math.abs(extra) >= 5) {
       B.push(mrow('Tax on paychecks', usd(c.final[2]), 'The tax on your two paychecks.'));
