@@ -156,12 +156,12 @@
     blk('a', 'What that costs', 'Total tax', 'Your tax bill: the tax on that income, minus any credits.', B) +
     blk('b', 'What you\'ve already paid', last, 'Your total tax, minus what your paychecks already covered.', C);
   const srow = (label, cells) => mrow(label, cells, '', [], 'static sub');
+  const totalNote = full => 'Your tax bill for the year.' + (full ? '' : ' What you owe to the IRS from just your job.');
   const NOTE = {
     deduction: 'The amount everyone gets to subtract from income before tax.',
     taxable: 'What\'s left to be taxed.',
     tax: 'The tax on your taxable income, worked out one bracket at a time.',
-    credits: 'Money off your tax itself, for kids and people you support. A deduction lowers your income. A credit lowers the tax.',
-    total: 'Your tax bill for the year, before what your paychecks have already covered.',
+    credits: 'Money off your tax itself, for kids and people you support.',
     withholding: 'Taken out of paychecks to pay federal income tax.',
     rate: 'Only your last dollars are taxed at this rate, not all of your pay.',
   };
@@ -230,10 +230,10 @@
       B.push(mrow('Income tax, filing jointly', m3(c.joint), 'What the IRS figures on your combined pay.', [], 'sub'));
       if (paychecks.credits) B.push(mrow('Tax credits', m3(c.credit), NOTE.credits + ' Shared by how much each of you earns.'));
     }
-    B.push(mrow(full ? 'Tax on paychecks' : 'Total tax', m3(c.final), full ? 'The tax on your two paychecks.' : NOTE.total, [], full ? 'sub' : 'tot'));
+    B.push(mrow(full ? 'Tax on paychecks' : 'Total tax', m3(c.final), full ? 'The tax on your two paychecks.' : totalNote(full), [], full ? 'sub' : 'tot'));
     if (full && Math.abs(extra) >= 5) {
       B.push(mrow('Other income and deductions', ['', '', money(round10(extra))], 'Bonus, stock or big deductions. Shared between you.'));
-      B.push(mrow('Total tax', ['', '', usd(round10(r.tax))], NOTE.total, [], 'tot'));
+      B.push(mrow('Total tax', ['', '', usd(round10(r.tax))], totalNote(full), [], 'tot'));
     }
     C.push(srow('Total tax', full ? ['', '', usd(round10(r.tax))] : m3(c.final)));
     C.push(mrow('Federal Withholding', [usd(wy), usd(wt - wy), usd(wt)], NOTE.withholding, [
@@ -270,7 +270,7 @@
       B.push(mrow('Tax on paychecks', usd(c.final[2]), 'The tax on your two paychecks.'));
       B.push(mrow('Other income and deductions', money(round10(extra)), 'Bonus, stock or big deductions.'));
     }
-    B.push(mrow('Total tax', usd(full ? round10(r.tax) : c.final[2]), NOTE.total, [], 'tot'));
+    B.push(mrow('Total tax', usd(full ? round10(r.tax) : c.final[2]), totalNote(full), [], 'tot'));
     C.push(srow('Total tax', usd(full ? round10(r.tax) : c.final[2])));
     C.push(mrow('Federal Withholding', usd(wt), NOTE.withholding, [
       ln('Federal Withholding so far this year', usd(round10(num('ytdFit') + sp.ytdF))),
@@ -471,7 +471,7 @@
       mrow('Income tax', usd(r.before), NOTE.tax, r.brackets.map((b, i) =>
         ln(`${i === 0 ? 'The first' : i === last ? 'The last' : 'The next'} ${usd(b.amount)} is taxed at ${Math.round(b.rate * 100)}%`, usd(b.tax))), '', 'on ' + usd(r.taxable)),
       r.credits ? mrow('Tax credits', '−' + usd(r.credits), NOTE.credits) : '',
-      mrow('Total tax', usd(r.tax), NOTE.total, [], 'tot'),
+      mrow('Total tax', usd(r.tax), totalNote(full), [], 'tot'),
     ];
     const C = [
       srow('Total tax', usd(r.tax)),
