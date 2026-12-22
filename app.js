@@ -333,8 +333,10 @@
       : back ? `Your paychecks will take out about ${usd(amt)} more than ${what}. The extra comes back to you as a refund.`
       : `Your paychecks will take out about the same as ${what}.`;
     const extra = everything.gap - paychecks.gap;
-    $('compare').textContent = `From your paychecks alone, you'd ${shortAnswer(paychecks.gap)}. ` +
-      (Math.abs(extra) >= 5 ? `Everything else ${extra > 0 ? 'adds' : 'takes off'} about ${usd(round10(Math.abs(extra)))}.` : 'Everything else doesn\'t change it.');
+    // Only worth saying when the rest of the picture actually changes the answer.
+    $('compare').textContent = Math.abs(extra) >= 5
+      ? `From your paychecks alone, you'd ${shortAnswer(paychecks.gap)}. Everything else ${extra > 0 ? 'adds' : 'takes off'} about ${usd(round10(Math.abs(extra)))}.` : '';
+    $('compare').style.display = $('compare').textContent ? '' : 'none';
 
     // Want to fix it?
     let a = '', text, small = '';
