@@ -238,7 +238,7 @@
     const top = Math.round(b.top * 100), flat = Math.round(Tax.SUPPLEMENTAL_RATE * 100);
     if (b.short >= 25) {
       el.innerHTML = `<div style="font-weight:500">Your employer takes out about ${flat}%, so plan on roughly ${usd(round10(b.short))} more in April.</div>
-        <p style="margin:6px 0 0">${rateStory(b.top, 'This bonus')} This is an estimate.</p>
+        <p style="margin:6px 0 0">${rateStory(b.top, 'This bonus')}</p>
         <p style="margin:6px 0 0">Asking your employer to take out ${top}% on it would cover it, if they let you.</p>
         <details><summary>Other ways to cover it</summary><p style="margin:6px 0 0">A bit extra on each paycheck works, on step 4(c) of your W-4. So does a quarterly payment to the IRS later. Any of these is an easy fix.</p></details>`;
     } else el.textContent = b.short <= -25
@@ -257,7 +257,7 @@
     const k = dates.length, owe = round10(x.pay);
     const parts = [];
     parts.push(`<div class="xbig">You'll owe roughly <em>${usd(round10(x.tax))}</em> in taxes on this.</div>`);
-    parts.push(`<p>${rateStory(x.rate, 'This income')} This is an estimate.</p>`);
+    parts.push(`<p>${rateStory(x.rate, 'This income')}</p>`);
     if (x.sideWork > 0) parts.push('<p class="warn">Side work also owes self-employment tax, roughly 14% of what you net. It isn\'t in these numbers yet.</p>');
     const fold = [];
     if (x.pay < 5) {
