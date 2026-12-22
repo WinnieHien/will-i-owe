@@ -153,25 +153,34 @@
     if (together) {
       const even = $('splitMode').value === 'even';
       const yw = paychecks.wages, sw = sp.wages, tot = yw + sw;
-      const mine = even || !tot ? 0.5 : yw / tot;
-      const shareY = paychecks.tax * mine, shareS = paychecks.tax - shareY;
+      const sh = Tax.splitTax(paychecks.year, yw, sw, paychecks.tax);
+      const shareY = even ? paychecks.tax / 2 : sh.shareYou, shareS = paychecks.tax - shareY;
       const takenY = paychecks.withheldYou, takenS = sp.fit;
       const gapY = shareY - takenY, gapS = shareS - takenS;
       const state = g => Math.abs(g) < 50 ? 'About right' : g > 0 ? `${usd(round10(g))} short` : `${usd(round10(-g))} ahead`;
       const fix = (g, n) => Math.abs(g) < 50 ? 'Nothing to change' : n <= 0 ? 'No paychecks left' : g > 0 ? `+${usd(Math.ceil(g / n))} per paycheck` : `Can take home ${usd(Math.floor(-g / n))} more per paycheck`;
       const pct = f => `${Math.round(f * 100)}%`;
-      const row = (k, y, s, cls) => `<div class="k ${cls || ''}">${k}</div><div class="${cls || ''}">${y}</div><div class="${cls || ''}">${s}</div>`;
-      $('splitGrid').innerHTML =
-        `<div></div><div class="h">You</div><div class="h">Your spouse</div>` +
-        row('Share of your pay', tot ? pct(yw / tot) : '—', tot ? pct(sw / tot) : '—') +
-        row('Share of the tax', usd(round10(shareY)), usd(round10(shareS))) +
-        row('Federal Withholding', usd(round10(takenY)), usd(round10(takenS))) +
-        row('Where that leaves you', state(gapY), state(gapS), 'res') +
+      // Negative amounts are good news (they lower the tax bill), so show them in green with a real minus sign.
+      const money = n => n < 0 ? `<span class="neg">−${usd(-n)}</span>` : usd(n);
+      const row = (k, y, s, t, cls) => `<div class="k ${cls || ''}">${k}</div><div class="${cls || ''}">${y}</div><div class="${cls || ''}">${s}</div><div class="${cls || ''}">${t === undefined ? '' : t}</div>`;
+      // Round you, then make your spouse's cell the rest, so the two always add up to the total shown.
+      const amounts = (k, yourN, totalN) => { const y = round10(yourN), t = round10(totalN); return row(k, money(y), money(t - y), money(t)); };
+      let html = `<div></div><div class="h">You</div><div class="h">Your spouse</div><div class="h">Together</div>`;
+      if (!even) {
+        html += row('Share of your pay', tot ? pct(yw / tot) : '—', tot ? pct(sw / tot) : '—', '100%') +
+          amounts('Tax if you filed on your own', sh.aloneYou, sh.aloneYou + sh.aloneSpouse) +
+          amounts('Slice of the savings', -sh.sliceYou, -sh.savings);
+      }
+      html += amounts('Share of the tax', shareY, paychecks.tax) +
+        row('Federal Withholding', usd(round10(takenY)), usd(round10(takenS)), usd(round10(takenY + takenS))) +
+        row('Where that leaves you', state(gapY), state(gapS), state(gapY + gapS), 'res') +
         row('To even it out', fix(gapY, paychecks.left), fix(gapS, sp.n));
-      $('splitHow').textContent = even ? 'We split your tax evenly between you.' : 'We split your tax by how much each of you earns.';
-      $('splitPay').setAttribute('aria-pressed', String(!even));
-      $('splitEven').setAttribute('aria-pressed', String(even));
-      $('splitShared').textContent = full && Math.abs(extra) >= 5 ? `The rest of your full picture ${extra > 0 ? 'adds' : 'takes off'} about ${usd(round10(Math.abs(extra)))}. That part is shared between you.` : '';
+      $('splitGrid').innerHTML = html;
+      const extraNote = full && Math.abs(extra) >= 5 ? `The rest of your full picture ${extra > 0 ? 'adds' : 'takes off'} about ${usd(round10(Math.abs(extra)))}. That part is shared between you.` : '';
+      $('splitHow').textContent = even ? 'We split your tax evenly between you.'
+        : `Each of you starts with the tax you'd owe on your own. The ${usd(round10(Math.abs(sh.savings)))} ${sh.savings < 0 ? 'extra cost' : 'savings'} from filing together${paychecks.credits ? ' and your credits' : ''} ${sh.savings < 0 ? 'is' : 'are'} shared by how much each of you earns.`;
+      const negNote = !even && (round10(shareY) < 0 || round10(shareS) < 0) ? 'A green minus means that person lowers the household\'s tax by more than they\'d owe on their own.' : '';
+      $('splitShared').textContent = [negNote, extraNote].filter(Boolean).join(' ');
     }
 
     // How you file

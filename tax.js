@@ -148,7 +148,21 @@
     };
   }
 
-  const api = { YEARS, RATES, PERIODS, SUPPLEMENTAL_RATE, bracketTax, bracketRows, marginalRate, paychecksLeft, paychecksInYear, yearFor, project };
+  // Who covers what on a joint return. Each person starts from the tax they'd owe filing on their own.
+  // Everything a joint return saves (filing together, credits) is shared by pay, so the two shares add up to
+  // the real joint tax. A share can be negative: that person lowers the household's tax by more than they'd owe alone.
+  function splitTax(year, yourWages, spouseWages, jointTax) {
+    const T = YEARS[YEARS[year] ? year : yearFor(new Date(year, 0, 1))];
+    const alone = w => bracketTax(Math.max(0, w - T.std.single), T.starts.single);
+    const aloneYou = alone(yourWages), aloneSpouse = alone(spouseWages);
+    const total = yourWages + spouseWages;
+    const payYou = total > 0 ? yourWages / total : 0.5;
+    const savings = aloneYou + aloneSpouse - jointTax;
+    const sliceYou = savings * payYou, sliceSpouse = savings - sliceYou;
+    return { aloneYou, aloneSpouse, payYou, savings, sliceYou, sliceSpouse, shareYou: aloneYou - sliceYou, shareSpouse: aloneSpouse - sliceSpouse };
+  }
+
+  const api = { splitTax, YEARS, RATES, PERIODS, SUPPLEMENTAL_RATE, bracketTax, bracketRows, marginalRate, paychecksLeft, paychecksInYear, yearFor, project };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Tax = api;
 })(this);
