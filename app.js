@@ -385,10 +385,8 @@
     const late = pdate.getMonth() >= 9;
     let a = '', text, small = '';
     if (owe && late) {
-      a = `Pay about ${usd(amt)} by the end of the year`;
-      text = `It's late in the year to change your paychecks. Make a quarterly estimated tax payment to the IRS for about ${usd(amt)} instead, and you'll break even.`;
-      small = `Pay online at IRS Direct Pay (irs.gov/payments) and choose "Estimated Tax" for tax year ${r.year}. The deadline for the last quarterly payment is January 15. ` +
-        (r.safe ? 'Even if you don\'t, you likely won\'t get a penalty, just the bill in April.' : 'Paying by then can lower a penalty.');
+      text = `Recommended: make a one-time payment to the IRS of about ${usd(amt)} to break even.`;
+      small = `Pay online at IRS Direct Pay and choose "Estimated Tax" for tax year ${r.year}.`;
     } else if (r.left === 0) {
       text = owe ? `There are no paychecks left this year to fix it. Set aside about ${usd(amt)} for April.` : 'There are no paychecks left this year, so there\'s nothing to change.';
     } else if (owe) {
