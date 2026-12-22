@@ -361,7 +361,6 @@
 
     // Each of you: the paychecks' tax, split between the two of you
     $('coverBox').style.display = together ? '' : 'none';
-    $('whoLine').hidden = true;
     if (together) {
       const even = $('splitMode').value === 'even';
       const yw = paychecks.wages, sw = sp.wages, tot = yw + sw;
@@ -389,17 +388,6 @@
       document.querySelectorAll('.evennote').forEach(el => { el.hidden = !even; el.textContent = note; });
       document.querySelectorAll('[data-split]').forEach(el => el.setAttribute('aria-pressed', String(el.dataset.split === (even ? 'even' : 'pay'))));
       $('eachRows').innerHTML = coupleMath(paychecks, r, sp, full, extra);
-      // One line that answers "whose?" before anyone opens anything (always by pay, the recommended split).
-      if (owe) {
-        const gY = sh.shareYou - paychecks.withheldYou, gS = (paychecks.tax - sh.shareYou) - sp.fit, ok = g => Math.abs(g) < 50;
-        const line = ok(gY) && ok(gS) ? ''
-          : gS >= 50 && !(gY >= 50) ? `This comes from your spouse's paychecks. Yours ${ok(gY) ? 'are about on track' : 'are more than enough'}.`
-          : gY >= 50 && !(gS >= 50) ? `This comes from your paychecks. Your spouse's ${ok(gS) ? 'are about on track' : 'are more than enough'}.`
-          : gS > gY * 2 ? 'Most of this is your spouse\'s paychecks. Yours are a little short too.'
-          : gY > gS * 2 ? 'Most of this is your paychecks. Your spouse\'s are a little short too.'
-          : 'Both of your paychecks are a little short.';
-        $('whoLine').textContent = line; $('whoLine').hidden = !line;
-      }
     }
 
     // How you file
