@@ -109,6 +109,87 @@
   const getsBack = gap => gap <= -5;
   const shortAnswer = gap => owes(gap) ? `owe about ${usd(round10(gap))}` : getsBack(gap) ? `get about ${usd(round10(-gap))} back` : 'right on target';
 
+  // Couples: one rounded chain of numbers used by both the split table and the math, so they always agree.
+  // Each row is [you, your spouse, together]. Your spouse's cell is the remainder, so rows and columns add up.
+  function coupleChain(paychecks, sp, even) {
+    const rd = round10;
+    const sh = Tax.splitTax(paychecks.year, paychecks.wages, sp.wages, paychecks.tax);
+    const alone = sh.aloneYou + sh.aloneSpouse;
+    const marriage = alone - paychecks.before; // what being married and filing together saves on the tax itself
+    const credit = Math.min(paychecks.credits, paychecks.before);
+    const p = sh.payYou;
+    // Totals are rounded once and chained, so the household column always adds down.
+    const tFinal = rd(paychecks.tax), tCr = -rd(credit), tJoint = tFinal - tCr, tAlone = rd(alone), tSav = tJoint - tAlone;
+    // The person with the smaller amounts rounds on their own (a $0 stays $0); the other takes the remainder.
+    // Either way every row and every column adds up exactly.
+    const youSmall = paychecks.wages <= sp.wages;
+    const q = youSmall ? p : 1 - p, aloneSmall = youSmall ? sh.aloneYou : sh.aloneSpouse;
+    const a1 = rd(aloneSmall), a2 = rd(-marriage * q), a3 = rd(-credit * q), a4 = a1 + a2, a5 = a4 + a3;
+    const tr = (small, t) => youSmall ? [small, t - small, t] : [t - small, small, t];
+    const c = { sh, p, shareYou: even ? paychecks.tax / 2 : sh.shareYou,
+      alone: tr(a1, tAlone), saving: tr(a2, tSav), joint: tr(a4, tJoint), credit: tr(a3, tCr),
+      final: even ? tr(youSmall ? rd(paychecks.tax / 2) : tFinal - rd(paychecks.tax / 2), tFinal) : tr(a5, tFinal) };
+    c.slice = [c.saving[0] + c.credit[0], c.saving[1] + c.credit[1], c.saving[2] + c.credit[2]];
+    return c;
+  }
+  // Negative amounts are good news (they lower the tax bill), so show them in green with a real minus sign.
+  const money = n => n < 0 ? `<span class="neg">−${usd(-n)}</span>` : usd(n);
+
+  // "Show me the math" for a couple: the same steps as everyone gets, one column each plus the household.
+  function coupleMath(paychecks, r, sp, full, extra) {
+    const even = $('splitMode').value === 'even';
+    const T = Tax.YEARS[paychecks.year], std = T.std.single;
+    const c = coupleChain(paychecks, sp, even);
+    const yw = paychecks.wages, sw = sp.wages;
+    const row = (label, y, s, t, cls) => `<div class="crow ${cls || ''}"><span>${label}</span><span>${y}</span><span>${s}</span><span>${t}</span></div>`;
+    const m3 = (label, a, cls) => row(label, money(a[0]), money(a[1]), money(a[2]), cls);
+    const more = (k, label, cells, lines) =>
+      `<details data-k="${k}"${openCalc.has(k) ? ' open' : ''}><summary><span>${label}</span><span>${cells[0]}</span><span>${cells[1]}</span><span>${cells[2]}</span></summary><div class="more">${lines.filter(Boolean).join('')}</div></details>`;
+    const bracketLines = (rows, who) => rows.map((b, i) =>
+      `${who}${i === 0 ? 'The first' : i === rows.length - 1 ? 'The last' : 'The next'} ${usd(b.amount)} at ${Math.round(b.rate * 100)}%`);
+    const aloneLines = [];
+    for (const [who, wages, col] of [['You: ', yw, 0], ['Your spouse: ', sw, 1]]) {
+      const rows = Tax.bracketRows(Math.max(0, wages - std), T.starts.single);
+      bracketLines(rows, who).forEach((t, i) => aloneLines.push(row(t, col === 0 ? usd(rows[i].tax) : '', col === 1 ? usd(rows[i].tax) : '', '')));
+    }
+    const jointLines = bracketLines(paychecks.brackets, 'As a couple: ').map((t, i) => row(t, '', '', usd(paychecks.brackets[i].tax)));
+
+    const gapY = c.shareYou - r.withheldYou, gapS = (paychecks.tax - c.shareYou) - sp.fit;
+    const outcome = g => Math.abs(g) < 50 ? 'About right' : g > 0 ? `Owe ${usd(round10(g))}` : `Back ${usd(round10(-g))}`;
+    const wy = round10(r.withheldYou), wt = round10(r.withheld);
+    const futureFit = full ? num('futureBonus') * Tax.SUPPLEMENTAL_RATE : 0;
+    const left = r.left;
+    const out = [];
+    out.push(row('', 'You', 'Your spouse', 'Together', 'h'));
+    out.push(row(`Everything you'll earn this year <small>An estimate for the full year, from your Gross Pay minus Pre-tax deductions. Your spouse: ${usd(sp.ytdW)} so far${sp.n ? `, plus ${plural(sp.n, 'more paycheck')} at ${usd(sp.per, true)}` : ''}.</small>`, usd(yw), usd(sw), usd(yw + sw)));
+    out.push(row('The part that isn\'t taxed <small>Everyone gets this much tax free, so each of you gets your own.</small>', '−' + usd(std), '−' + usd(std), '−' + usd(paychecks.deduction)));
+    out.push(row('The part that\'s taxed <small>A green minus is tax-free amount you don\'t use. It lowers the tax on your partner\'s pay.</small>', money(yw - std), money(sw - std), usd(paychecks.taxable)));
+    if (even) {
+      out.push(row('Tax on that part, filing together', '', '', usd(round10(paychecks.before))));
+      if (paychecks.credits) out.push(row('Money off for kids and people you support', '', '', '−' + usd(round10(Math.min(paychecks.credits, paychecks.before)))));
+    } else {
+      out.push(more('alone', 'Tax if you each filed on your own <small>What each of you would owe if you were single. Being married is what saves you the difference below.</small>', c.alone.map(money), aloneLines));
+      out.push(more('together', 'Savings from filing together <small>Couples get wider tax brackets, and any tax-free amount one of you doesn\'t use goes to the other. Shared by how much each of you earns.</small>', c.saving.map(money), jointLines));
+      out.push(m3('Tax filing together <small>What the IRS figures on your combined pay.</small>', c.joint, 'sub'));
+      if (paychecks.credits) out.push(m3('Money off for kids and people you support <small>Shared by how much each of you earns.</small>', c.credit));
+    }
+    out.push(m3(full ? 'Tax from your two paychecks' : 'Your tax for the year', c.final, full ? 'sub' : 'tot'));
+    if (full && Math.abs(extra) >= 5) {
+      out.push(row('Everything else you added <small>Bonus, other income or big deductions. Shared between you.</small>', '', '', money(round10(extra))));
+      out.push(row('Your tax for the year', '', '', usd(round10(r.tax)), 'tot'));
+    }
+    out.push(more('withheld', 'Federal Withholding <small>Taken out of paychecks to pay federal income tax</small>', [usd(wy), usd(wt - wy), usd(wt)], [
+      row('Federal Withholding so far this year', usd(round10(num('ytdFit'))), usd(round10(sp.ytdF)), usd(round10(num('ytdFit') + sp.ytdF))),
+      left ? row(`${plural(left, 'more paycheck')} at ${usd(r.regFit, true)}`, usd(round10(r.regFit * left)), '', '') : '',
+      sp.n ? row(`${plural(sp.n, 'more paycheck')} at ${usd(sp.perFit, true)}`, '', usd(round10(sp.perFit * sp.n)), '') : '',
+      futureFit ? row('Bonus or stock still coming, at 22%', usd(round10(futureFit)), '', '') : '',
+    ]));
+    const label = owes(r.gap) ? 'What you\'ll owe' : getsBack(r.gap) ? 'What comes back to you' : 'Difference';
+    out.push(row(label, full ? '' : outcome(gapY), full ? '' : outcome(gapS), usd(round10(Math.abs(r.gap))), 'tot'));
+    out.push(row('Your top rate <small>Only your last dollars are taxed at this rate, not all of your pay.</small>', '', '', Math.round(r.marginal * 100) + '%'));
+    return out.join('');
+  }
+
   function render(paychecks, everything, sp, effects) {
     const full = stage() === '2';
     const r = full ? everything : paychecks;
@@ -153,25 +234,22 @@
     if (together) {
       const even = $('splitMode').value === 'even';
       const yw = paychecks.wages, sw = sp.wages, tot = yw + sw;
-      const sh = Tax.splitTax(paychecks.year, yw, sw, paychecks.tax);
-      const shareY = even ? paychecks.tax / 2 : sh.shareYou, shareS = paychecks.tax - shareY;
+      const c = coupleChain(paychecks, sp, even), sh = c.sh;
+      const shareY = c.shareYou, shareS = paychecks.tax - shareY;
       const takenY = paychecks.withheldYou, takenS = sp.fit;
       const gapY = shareY - takenY, gapS = shareS - takenS;
       const state = g => Math.abs(g) < 50 ? 'About right' : g > 0 ? `${usd(round10(g))} short` : `${usd(round10(-g))} ahead`;
       const fix = (g, n) => Math.abs(g) < 50 ? 'Nothing to change' : n <= 0 ? 'No paychecks left' : g > 0 ? `+${usd(Math.ceil(g / n))} per paycheck` : `Can take home ${usd(Math.floor(-g / n))} more per paycheck`;
       const pct = f => `${Math.round(f * 100)}%`;
-      // Negative amounts are good news (they lower the tax bill), so show them in green with a real minus sign.
-      const money = n => n < 0 ? `<span class="neg">−${usd(-n)}</span>` : usd(n);
       const row = (k, y, s, t, cls) => `<div class="k ${cls || ''}">${k}</div><div class="${cls || ''}">${y}</div><div class="${cls || ''}">${s}</div><div class="${cls || ''}">${t === undefined ? '' : t}</div>`;
-      // Round you, then make your spouse's cell the rest, so the two always add up to the total shown.
-      const amounts = (k, yourN, totalN) => { const y = round10(yourN), t = round10(totalN); return row(k, money(y), money(t - y), money(t)); };
+      const amounts = (k, a) => row(k, money(a[0]), money(a[1]), money(a[2]));
       let html = `<div></div><div class="h">You</div><div class="h">Your spouse</div><div class="h">Together</div>`;
       if (!even) {
         html += row('Share of your pay', tot ? pct(yw / tot) : '—', tot ? pct(sw / tot) : '—', '100%') +
-          amounts('Tax if you filed on your own', sh.aloneYou, sh.aloneYou + sh.aloneSpouse) +
-          amounts('Slice of the savings', -sh.sliceYou, -sh.savings);
+          amounts('Tax if you each filed on your own', c.alone) +
+          amounts('Slice of the savings', c.slice);
       }
-      html += amounts('Share of the tax', shareY, paychecks.tax) +
+      html += amounts('Share of the tax', c.final) +
         row('Federal Withholding', usd(round10(takenY)), usd(round10(takenS)), usd(round10(takenY + takenS))) +
         row('Where that leaves you', state(gapY), state(gapS), state(gapY + gapS), 'res') +
         row('To even it out', fix(gapY, paychecks.left), fix(gapS, sp.n));
@@ -214,6 +292,8 @@
     $('dedHint').textContent = `Only helps if the total is more than ${usd(Tax.YEARS[everything.year].std[everything.status])}, the amount everyone gets tax free.`;
 
     // Show me the math
+    $('rows').classList.toggle('calc4', together);
+    if (together) { $('rows').innerHTML = coupleMath(paychecks, r, sp, full, extra); return; }
     const ln = (x, y, cls) => `<div class="ln ${cls || ''}"><span>${x}</span><span>${y}</span></div>`;
     const more = (k, x, y, lines) =>
       `<details data-k="${k}"${openCalc.has(k) ? ' open' : ''}><summary><span>${x}</span><span>${y}</span></summary><div class="more">${lines.filter(Boolean).join('')}</div></details>`;
