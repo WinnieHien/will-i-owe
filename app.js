@@ -138,6 +138,25 @@
   const getsBack = gap => gap <= -5;
   const shortAnswer = gap => owes(gap) ? `owe about ${usd(round10(gap))}` : getsBack(gap) ? `get about ${usd(round10(-gap))} back` : 'right on target';
 
+  // One row of the math. The label is the tax term (the paystub's own where there is one);
+  // the plain explanation and any breakdown sit one click deeper.
+  const slug = t => String(t).toLowerCase().replace(/[^a-z]+/g, '-');
+  function mrow(label, cells, note, lines, cls) {
+    const k = slug(label), cs = Array.isArray(cells) ? cells : [cells];
+    return `<details class="mrow${cs.length > 1 ? ' c4' : ''}${cls ? ' ' + cls : ''}" data-k="${k}"${openCalc.has(k) ? ' open' : ''}><summary><span>${label}</span>${cs.map(c => `<span>${c}</span>`).join('')}</summary>` +
+      `<div class="more">${note ? `<p class="note">${note}</p>` : ''}${(lines || []).filter(Boolean).join('')}</div></details>`;
+  }
+  const NOTE = {
+    deduction: 'The amount everyone gets to subtract before tax.',
+    taxable: 'What\'s left to be taxed.',
+    tax: 'The tax on your taxable income, worked out one bracket at a time.',
+    credits: 'Money off your tax for kids and people you support.',
+    total: 'What you owe the IRS for the year.',
+    withholding: 'Taken out of paychecks to pay federal income tax.',
+    rate: 'Only your last dollars are taxed at this rate, not all of your pay.',
+  };
+  const settle = r => owes(r.gap) ? ['Balance due', 'What you\'ll owe in April.'] : getsBack(r.gap) ? ['Refund', 'What comes back to you.'] : ['Difference', 'About what you\'ve paid in.'];
+
   // Couples: one rounded chain of numbers used by both the split table and the math, so they always agree.
   // Each row is [you, your spouse, together]. Your spouse's cell is the remainder, so rows and columns add up.
   function coupleChain(paychecks, sp, even) {
@@ -171,18 +190,16 @@
     const T = Tax.YEARS[paychecks.year], std = T.std.single;
     const c = coupleChain(paychecks, sp, even);
     const yw = paychecks.wages, sw = sp.wages;
-    const row = (label, y, s, t, cls) => `<div class="crow ${cls || ''}"><span>${label}</span><span>${y}</span><span>${s}</span><span>${t}</span></div>`;
-    const m3 = (label, a, cls) => row(label, money(a[0]), money(a[1]), money(a[2]), cls);
-    const more = (k, label, cells, lines) =>
-      `<details data-k="${k}"${openCalc.has(k) ? ' open' : ''}><summary><span>${label}</span><span>${cells[0]}</span><span>${cells[1]}</span><span>${cells[2]}</span></summary><div class="more">${lines.filter(Boolean).join('')}</div></details>`;
+    const crow = (label, y, s2, t) => `<div class="crow"><span>${label}</span><span>${y}</span><span>${s2}</span><span>${t}</span></div>`;
+    const m3 = a => a.map(money);
     const bracketLines = (rows, who) => rows.map((b, i) =>
       `${who}${i === 0 ? 'The first' : i === rows.length - 1 ? 'The last' : 'The next'} ${usd(b.amount)} at ${Math.round(b.rate * 100)}%`);
     const aloneLines = [];
     for (const [who, wages, col] of [['You: ', yw, 0], ['Your spouse: ', sw, 1]]) {
       const rows = Tax.bracketRows(Math.max(0, wages - std), T.starts.single);
-      bracketLines(rows, who).forEach((t, i) => aloneLines.push(row(t, col === 0 ? usd(rows[i].tax) : '', col === 1 ? usd(rows[i].tax) : '', '')));
+      bracketLines(rows, who).forEach((t, i) => aloneLines.push(crow(t, col === 0 ? usd(rows[i].tax) : '', col === 1 ? usd(rows[i].tax) : '', '')));
     }
-    const jointLines = bracketLines(paychecks.brackets, 'As a couple: ').map((t, i) => row(t, '', '', usd(paychecks.brackets[i].tax)));
+    const jointLines = bracketLines(paychecks.brackets, 'As a couple: ').map((t, i) => crow(t, '', '', usd(paychecks.brackets[i].tax)));
 
     const gapY = c.shareYou - r.withheldYou, gapS = (paychecks.tax - c.shareYou) - sp.fit;
     const outcome = g => Math.abs(g) < 50 ? 'About right' : g > 0 ? `Owe ${usd(round10(g))}` : `Back ${usd(round10(-g))}`;
@@ -190,70 +207,68 @@
     const futureFit = full ? num('futureBonus') * Tax.SUPPLEMENTAL_RATE : 0;
     const left = r.left;
     const out = [];
-    out.push(row('', 'You', 'Your spouse', 'Together', 'h'));
-    out.push(row(`Everything you'll earn this year <small>An estimate for the full year, from your Gross Pay minus Pre-tax deductions. Tax year ${r.year}. You: ${usd(Math.max(0, num('grossYtd') - num('pretaxYtd')))} so far${paychecks.left ? `, plus ${plural(paychecks.left, 'more paycheck')} at ${usd(paychecks.regWages, true)}` : ''}. Your spouse: ${usd(sp.ytdW)} so far${sp.n ? `, plus ${plural(sp.n, 'more paycheck')} at ${usd(sp.per, true)}` : ''}.</small>`, usd(yw), usd(sw), usd(yw + sw)));
-    out.push(row('The part that isn\'t taxed <small>Everyone gets this much tax free, so each of you gets your own.</small>', '−' + usd(std), '−' + usd(std), '−' + usd(paychecks.deduction)));
-    out.push(row('The part that\'s taxed <small>A green minus is tax-free amount you don\'t use. It lowers the tax on your partner\'s pay.</small>', money(yw - std), money(sw - std), usd(paychecks.taxable)));
+    out.push('<div class="crow h"><span></span><span>You</span><span>Your spouse</span><span>Together</span></div>');
+    out.push(mrow('Total income', [usd(yw), usd(sw), usd(yw + sw)], `An estimate for the full year, from your Gross Pay minus Pre-tax deductions. Tax year ${r.year}. You: ${usd(Math.max(0, num('grossYtd') - num('pretaxYtd')))} so far${paychecks.left ? `, plus ${plural(paychecks.left, 'more paycheck')} at ${usd(paychecks.regWages, true)}` : ''}. Your spouse: ${usd(sp.ytdW)} so far${sp.n ? `, plus ${plural(sp.n, 'more paycheck')} at ${usd(sp.per, true)}` : ''}.`));
+    out.push(mrow('Standard deduction', ['−' + usd(std), '−' + usd(std), '−' + usd(paychecks.deduction)], NOTE.deduction + ' Each of you gets your own.'));
+    out.push(mrow('Taxable income', [money(yw - std), money(sw - std), usd(paychecks.taxable)], NOTE.taxable + ' A green minus is a standard deduction you don\'t use. It lowers the tax on your partner\'s pay.'));
     if (even) {
-      out.push(row('Tax on that part, filing together', '', '', usd(round10(paychecks.before))));
-      if (paychecks.credits) out.push(row('Money off for kids and people you support', '', '', '−' + usd(round10(Math.min(paychecks.credits, paychecks.before)))));
+      out.push(mrow('Income tax, filing jointly', ['', '', usd(round10(paychecks.before))], 'What the IRS figures on your combined pay.'));
+      if (paychecks.credits) out.push(mrow('Tax credits', ['', '', '−' + usd(round10(Math.min(paychecks.credits, paychecks.before)))], NOTE.credits));
     } else {
-      out.push(more('alone', 'Tax if you each filed on your own <small>What each of you would owe if you were single. Being married is what saves you the difference below.</small>', c.alone.map(money), aloneLines));
-      out.push(more('together', 'Savings from filing together <small>Couples get wider tax brackets, and any tax-free amount one of you doesn\'t use goes to the other. Shared by how much each of you earns.</small>', c.saving.map(money), jointLines));
-      out.push(m3('Tax filing together <small>What the IRS figures on your combined pay.</small>', c.joint, 'sub'));
-      if (paychecks.credits) out.push(m3('Money off for kids and people you support <small>Shared by how much each of you earns.</small>', c.credit));
+      out.push(mrow('Tax as single filers', m3(c.alone), 'What each of you would owe if you were single. Being married is what saves you the difference below.', aloneLines));
+      out.push(mrow('Joint filing savings', m3(c.saving), 'Couples get wider tax brackets, and any standard deduction one of you doesn\'t use goes to the other. Shared by how much each of you earns.', jointLines));
+      out.push(mrow('Income tax, filing jointly', m3(c.joint), 'What the IRS figures on your combined pay.', [], 'sub'));
+      if (paychecks.credits) out.push(mrow('Tax credits', m3(c.credit), NOTE.credits + ' Shared by how much each of you earns.'));
     }
-    out.push(m3(full ? 'Tax from your two paychecks' : 'Your tax for the year', c.final, full ? 'sub' : 'tot'));
+    out.push(mrow(full ? 'Tax on paychecks' : 'Total tax', m3(c.final), full ? 'The tax on your two paychecks.' : NOTE.total, [], full ? 'sub' : 'tot'));
     if (full && Math.abs(extra) >= 5) {
-      out.push(row('Everything else you added <small>Bonus, stock or big deductions. Shared between you.</small>', '', '', money(round10(extra))));
-      out.push(row('Your tax for the year', '', '', usd(round10(r.tax)), 'tot'));
+      out.push(mrow('Other income and deductions', ['', '', money(round10(extra))], 'Bonus, stock or big deductions. Shared between you.'));
+      out.push(mrow('Total tax', ['', '', usd(round10(r.tax))], NOTE.total, [], 'tot'));
     }
-    out.push(more('withheld', 'Federal Withholding <small>Taken out of paychecks to pay federal income tax</small>', [usd(wy), usd(wt - wy), usd(wt)], [
-      row('Federal Withholding so far this year', usd(round10(num('ytdFit'))), usd(round10(sp.ytdF)), usd(round10(num('ytdFit') + sp.ytdF))),
-      left ? row(`${plural(left, 'more paycheck')} at ${usd(r.regFit, true)}`, usd(round10(r.regFit * left)), '', '') : '',
-      sp.n ? row(`${plural(sp.n, 'more paycheck')} at ${usd(sp.perFit, true)}`, '', usd(round10(sp.perFit * sp.n)), '') : '',
-      futureFit ? row('Bonus or stock still coming, at 22%', usd(round10(futureFit)), '', '') : '',
+    out.push(mrow('Federal Withholding', [usd(wy), usd(wt - wy), usd(wt)], NOTE.withholding, [
+      crow('Federal Withholding so far this year', usd(round10(num('ytdFit'))), usd(round10(sp.ytdF)), usd(round10(num('ytdFit') + sp.ytdF))),
+      left ? crow(`${plural(left, 'more paycheck')} at ${usd(r.regFit, true)}`, usd(round10(r.regFit * left)), '', '') : '',
+      sp.n ? crow(`${plural(sp.n, 'more paycheck')} at ${usd(sp.perFit, true)}`, '', usd(round10(sp.perFit * sp.n)), '') : '',
+      futureFit ? crow('Bonus or stock still coming, at 22%', usd(round10(futureFit)), '', '') : '',
     ]));
-    const label = owes(r.gap) ? 'What you\'ll owe' : getsBack(r.gap) ? 'What comes back to you' : 'Difference';
-    out.push(row(label, full ? '' : outcome(gapY), full ? '' : outcome(gapS), usd(round10(Math.abs(r.gap))), 'tot'));
-    out.push(row('Your top rate <small>Only your last dollars are taxed at this rate, not all of your pay.</small>', '', '', Math.round(r.marginal * 100) + '%'));
+    const [label, lnote] = settle(r);
+    out.push(mrow(label, [full ? '' : outcome(gapY), full ? '' : outcome(gapS), usd(round10(Math.abs(r.gap)))], lnote, [], 'tot'));
+    out.push(mrow('Marginal tax rate', ['', '', Math.round(r.marginal * 100) + '%'], NOTE.rate));
     return out.join('');
   }
 
   // "Show me the math" for a couple, in household numbers. The per-person split lives in "Each of you".
   function householdMath(paychecks, r, sp, full, extra) {
-    const T = Tax.YEARS[paychecks.year], std = T.std.single;
     const c = coupleChain(paychecks, sp, false);
     const yw = paychecks.wages, sw = sp.wages;
-    const ln = (x, y, cls) => `<div class="ln ${cls || ''}"><span>${x}</span><span>${y}</span></div>`;
-    const more = (k, x, y, lines) =>
-      `<details data-k="${k}"${openCalc.has(k) ? ' open' : ''}><summary><span>${x}</span><span>${y}</span></summary><div class="more">${lines.filter(Boolean).join('')}</div></details>`;
+    const ln = (x, y) => `<div class="ln"><span>${x}</span><span>${y}</span></div>`;
     const bl = (rows, who) => rows.map((b, i) =>
       ln(`${who}${i === 0 ? 'The first' : i === rows.length - 1 ? 'The last' : 'The next'} ${usd(b.amount)} at ${Math.round(b.rate * 100)}%`, usd(b.tax)));
     const futureFit = full ? num('futureBonus') * Tax.SUPPLEMENTAL_RATE : 0;
-    const left = r.left, wy = round10(r.withheldYou), wt = round10(r.withheld);
+    const left = r.left, wt = round10(r.withheld);
     const out = [];
-    out.push(more('income', `Everything you'll earn this year <small>An estimate for the full year, from your Gross Pay minus Pre-tax deductions. Tax year ${r.year}.</small>`, usd(yw + sw), [
+    out.push(mrow('Total income', usd(yw + sw), `An estimate for the full year, from your Gross Pay minus Pre-tax deductions. Tax year ${r.year}.`, [
       ln(`You <small>${usd(Math.max(0, num('grossYtd') - num('pretaxYtd')))} so far${paychecks.left ? `, plus ${plural(paychecks.left, 'more paycheck')} at ${usd(paychecks.regWages, true)}` : ''}</small>`, usd(yw)),
       ln(`Your spouse <small>${usd(sp.ytdW)} so far${sp.n ? `, plus ${plural(sp.n, 'more paycheck')} at ${usd(sp.per, true)}` : ''}</small>`, usd(sw)),
     ]));
-    out.push(ln('The part that isn\'t taxed <small>Everyone gets this much tax free, so each of you gets your own.</small>', '−' + usd(paychecks.deduction)));
-    out.push(ln('The part that\'s taxed', usd(paychecks.taxable)));
-    out.push(more('brackets', 'Tax on that part <small>What the IRS figures on your combined pay.</small>', usd(round10(paychecks.before)), bl(paychecks.brackets, '')));
-    if (paychecks.credits) out.push(ln('Money off for kids and people you support', '−' + usd(round10(Math.min(paychecks.credits, paychecks.before)))));
+    out.push(mrow('Standard deduction', '−' + usd(paychecks.deduction), NOTE.deduction + ' Each of you gets your own.'));
+    out.push(mrow('Taxable income', usd(paychecks.taxable), NOTE.taxable));
+    out.push(mrow('Income tax', usd(round10(paychecks.before)), 'What the IRS figures on your combined pay, worked out one bracket at a time.', bl(paychecks.brackets, '')));
+    if (paychecks.credits) out.push(mrow('Tax credits', '−' + usd(round10(Math.min(paychecks.credits, paychecks.before))), NOTE.credits));
     if (full && Math.abs(extra) >= 5) {
-      out.push(ln('Tax from your two paychecks', usd(c.final[2])));
-      out.push(ln('Everything else you added <small>Bonus, stock or big deductions.</small>', money(round10(extra))));
+      out.push(mrow('Tax on paychecks', usd(c.final[2]), 'The tax on your two paychecks.'));
+      out.push(mrow('Other income and deductions', money(round10(extra)), 'Bonus, stock or big deductions.'));
     }
-    out.push(ln('Your tax for the year', usd(full ? round10(r.tax) : c.final[2]), 'tot'));
-    out.push(more('withheld', 'Federal Withholding <small>Taken out of paychecks to pay federal income tax</small>', usd(wt), [
+    out.push(mrow('Total tax', usd(full ? round10(r.tax) : c.final[2]), NOTE.total, [], 'tot'));
+    out.push(mrow('Federal Withholding', usd(wt), NOTE.withholding, [
       ln('Federal Withholding so far this year', usd(round10(num('ytdFit') + sp.ytdF))),
       left ? ln(`${plural(left, 'more paycheck')} at ${usd(r.regFit, true)}`, usd(round10(r.regFit * left))) : '',
       sp.n ? ln(`Your spouse's ${plural(sp.n, 'more paycheck')} at ${usd(sp.perFit, true)}`, usd(round10(sp.perFit * sp.n))) : '',
       futureFit ? ln('Bonus or stock still coming, at 22%', usd(round10(futureFit))) : '',
     ]));
-    out.push(ln(owes(r.gap) ? 'What you\'ll owe' : getsBack(r.gap) ? 'What comes back to you' : 'Difference', usd(round10(Math.abs(r.gap))), 'tot'));
-    out.push(ln('Your top rate <small>Only your last dollars are taxed at this rate, not all of your pay.</small>', Math.round(r.marginal * 100) + '%'));
+    const [label, lnote] = settle(r);
+    out.push(mrow(label, usd(round10(Math.abs(r.gap))), lnote, [], 'tot'));
+    out.push(mrow('Marginal tax rate', Math.round(r.marginal * 100) + '%', NOTE.rate));
     return out.join('');
   }
 
@@ -429,31 +444,27 @@
 
     // Show me the math
     if (together) { $('rows').innerHTML = householdMath(paychecks, r, sp, full, extra); return; }
-    const ln = (x, y, cls) => `<div class="ln ${cls || ''}"><span>${x}</span><span>${y}</span></div>`;
-    const more = (k, x, y, lines) =>
-      `<details data-k="${k}"${openCalc.has(k) ? ' open' : ''}><summary><span>${x}</span><span>${y}</span></summary><div class="more">${lines.filter(Boolean).join('')}</div></details>`;
+    const ln = (x, y) => `<div class="ln"><span>${x}</span><span>${y}</span></div>`;
     const futureFit = full ? num('futureBonus') * Tax.SUPPLEMENTAL_RATE : 0;
     const last = r.brackets.length - 1;
+    const [settleLabel, settleNote] = settle(r);
     const rows = [
-      more('income', 'Everything you\'ll earn this year', usd(r.agi), [
-        ln(`Your Gross Pay, minus Pre-tax deductions <small>${usd(Math.max(0, num('grossYtd') - num('pretaxYtd')))} so far${r.left ? `, plus ${plural(r.left, 'more paycheck')} at ${usd(r.regWages, true)}` : ''}. An estimate for the full year. It should match box 1 of your W-2 next January. Tax year ${r.year}.</small>`, usd(r.wages)),
-        together ? (sp.wages ? ln(`Your spouse's pay <small>${usd(sp.ytdW)} so far, plus ${plural(sp.n, 'more paycheck')} at ${usd(sp.per, true)}</small>`, usd(sp.wages))
-          : ln('Your spouse\'s pay <small>Not added yet. Add their paycheck above.</small>', usd(0))) : '',
+      mrow('Total income', usd(r.agi), `An estimate for the full year. Tax year ${r.year}.`, [
+        ln(`Taxable wages <small>Your Gross Pay minus Pre-tax deductions: ${usd(Math.max(0, num('grossYtd') - num('pretaxYtd')))} so far${r.left ? `, plus ${plural(r.left, 'more paycheck')} at ${usd(r.regWages, true)}` : ''}. It should match box 1 of your W-2 next January.</small>`, usd(r.wages)),
       ]),
-      ln(r.usedStd ? 'The part that isn\'t taxed <small>Everyone gets this much tax free.</small>' : 'Your big deductions', '−' + usd(r.deduction)),
-      ln('The part that\'s taxed', usd(r.taxable)),
-      more('brackets', 'Tax on that part', usd(r.before), r.brackets.map((b, i) =>
+      mrow(r.usedStd ? 'Standard deduction' : 'Itemized deductions', '−' + usd(r.deduction), r.usedStd ? NOTE.deduction : 'Your big deductions, used instead of the standard deduction.'),
+      mrow('Taxable income', usd(r.taxable), NOTE.taxable),
+      mrow('Income tax', usd(r.before), NOTE.tax, r.brackets.map((b, i) =>
         ln(`${i === 0 ? 'The first' : i === last ? 'The last' : 'The next'} ${usd(b.amount)} is taxed at ${Math.round(b.rate * 100)}%`, usd(b.tax)))),
-      r.credits ? ln('Money off for kids and people you support', '−' + usd(r.credits)) : '',
-      ln('Your tax for the year', usd(r.tax), 'tot'),
-      more('withheld', 'Federal Withholding <small>Taken out of paychecks to pay federal income tax</small>', usd(r.withheld), [
+      r.credits ? mrow('Tax credits', '−' + usd(r.credits), NOTE.credits) : '',
+      mrow('Total tax', usd(r.tax), NOTE.total, [], 'tot'),
+      mrow('Federal Withholding', usd(r.withheld), NOTE.withholding, [
         ln('Federal Withholding so far this year', usd(num('ytdFit'))),
         ln(`${plural(r.left, 'more paycheck')} at ${usd(r.regFit, true)}`, usd(r.regFit * r.left)),
         futureFit ? ln('Bonus or stock still coming, at 22%', usd(futureFit)) : '',
-        together && sp.fit ? ln(`Your spouse's paychecks <small>${usd(sp.ytdF)} so far, plus ${sp.n} more at ${usd(sp.perFit, true)}</small>`, usd(sp.fit)) : '',
       ]),
-      ln(owe ? 'What you\'ll owe' : back ? 'What comes back to you' : 'Difference', usd(Math.abs(r.gap)), 'tot'),
-      ln('Your top rate <small>Only your last dollars are taxed at this rate, not all of your pay.</small>', Math.round(r.marginal * 100) + '%'),
+      mrow(settleLabel, usd(Math.abs(r.gap)), settleNote, [], 'tot'),
+      mrow('Marginal tax rate', Math.round(r.marginal * 100) + '%', NOTE.rate),
     ];
     $('rows').innerHTML = rows.filter(Boolean).join('');
   }
