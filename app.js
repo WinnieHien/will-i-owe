@@ -34,7 +34,7 @@
     const auto = Tax.paychecksLeft(d, $('spouseFreq').value);
     if (!spouseChecksManual) $('spouseChecks').value = String(auto);
     $('spouseChecksTag').textContent = spouseChecksManual ? 'edited' : 'auto';
-    $('spouseChecksHint').innerHTML = spouseChecksManual ? `We count ${auto} from their payday. <a href="#" id="spouseChecksReset">Use ${auto}</a>` : 'Counted from their payday. Change it if it\'s wrong.';
+    $('spouseChecksHint').innerHTML = spouseChecksManual ? `We count ${auto} from their pay date. <a href="#" id="spouseChecksReset">Use ${auto}</a>` : 'Counted from their pay date. Change it if it\'s wrong.';
     const n = Math.max(0, Math.round(num('spouseChecks')));
     const total = Tax.paychecksInYear(d, $('spouseFreq').value), soFar = Math.max(0, total - n);
     const per = Math.max(0, num('spouseGross') - num('spousePretax')), perFit = num('spouseFitCur');
@@ -184,7 +184,7 @@
     // Paychecks left
     const autoLeft = Tax.paychecksLeft($('payDate').value ? localDate($('payDate').value) : new Date(), $('freq').value);
     $('leftTag').textContent = leftManual ? 'edited' : 'auto';
-    $('leftHint').innerHTML = leftManual ? `We count ${autoLeft} from your payday. <a href="#" id="leftReset">Use ${autoLeft}</a>` : 'Counted from your payday. Change it if it\'s wrong.';
+    $('leftHint').innerHTML = leftManual ? `We count ${autoLeft} from your pay date. <a href="#" id="leftReset">Use ${autoLeft}</a>` : 'Counted from your pay date. Change it if it\'s wrong.';
 
     // Stage 2 effects
     const badge = (id, d, has) => {
@@ -316,7 +316,7 @@
     if (map.payDate) payDateSet = true;
     if (map.freq) freqSet = true;
     const missing = ['grossCur', 'curFit', 'grossYtd', 'ytdFit', 'payDate'].filter(k => map[k] == null);
-    const names = { grossCur: 'Gross Pay for this paycheck', curFit: 'Federal Withholding for this paycheck', grossYtd: 'Gross Pay so far this year', ytdFit: 'Federal Withholding so far this year', payDate: 'your payday' };
+    const names = { grossCur: 'Gross Pay for this paycheck', curFit: 'Federal Withholding for this paycheck', grossYtd: 'Gross Pay so far this year', ytdFit: 'Federal Withholding so far this year', payDate: 'your pay date' };
     setStatus(missing.length
       ? `Here's what we read from your paystub. We couldn't find ${missing.map(k => names[k]).join(', ')}, so please type ${missing.length > 1 ? 'them' : 'it'} in. Check the numbers outlined in orange against your stub.`
       : 'Here\'s what we read from your paystub. Check the numbers outlined in orange against your stub.', missing.length > 2);

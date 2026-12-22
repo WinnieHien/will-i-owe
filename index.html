@@ -209,8 +209,8 @@ footer ul{margin:6px 0 12px;padding-left:20px}
     </div>
     <div class="only-manual"><button type="button" class="linkbtn" id="useStub">Use a paystub instead</button></div>
 
-    <div class="grid">
-      <div><label for="payDate">Your last payday <span class="tag" data-f="payDate"></span></label><input id="payDate" type="date"></div>
+    <div class="grid" style="align-items:end">
+      <div><label for="payDate">Pay date <span class="tag" data-f="payDate"></span><br><span class="hint">The day you were paid, not the end of the pay period. Shown as Pay Date or Check Date on your paystub.</span></label><input id="payDate" type="date"></div>
       <div><label for="freq">How often you're paid <span class="tag" data-f="freq"></span></label>
         <select id="freq"><option value="weekly">Every week</option><option value="biweekly" selected>Every two weeks</option><option value="semimonthly">Twice a month</option><option value="monthly">Once a month</option></select></div>
     </div>
@@ -274,8 +274,8 @@ footer ul{margin:6px 0 12px;padding-left:20px}
         <input id="spouseFitCur" inputmode="decimal" value="0" aria-label="Your spouse's Federal Withholding, this paycheck">
         <input id="spouseFitYtd" inputmode="decimal" value="" placeholder="We'll estimate" aria-label="Your spouse's Federal Withholding, so far this year">
       </div>
-      <div class="grid">
-        <div><label for="spouseDate">Their last payday</label><input id="spouseDate" type="date"></div>
+      <div class="grid" style="align-items:end">
+        <div><label for="spouseDate">Their pay date<br><span class="hint">The day they were paid, not the end of the pay period. Shown as Pay Date or Check Date on their paystub.</span></label><input id="spouseDate" type="date"></div>
         <div><label for="spouseFreq">How often they're paid</label>
           <select id="spouseFreq"><option value="weekly">Every week</option><option value="biweekly" selected>Every two weeks</option><option value="semimonthly">Twice a month</option><option value="monthly">Once a month</option></select></div>
         <div><label for="spouseChecks">Their paychecks left this year <span class="tag" id="spouseChecksTag"></span></label><input id="spouseChecks" inputmode="numeric"></div>
