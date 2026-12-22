@@ -528,9 +528,10 @@
   // ---------- upload ----------
   let pages = null, boxes = [], history = [];
   const drop = $('drop'), file = $('file');
-  drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+  const soon = () => drop.classList.contains('soon');
+  drop.addEventListener('dragover', e => { e.preventDefault(); if (!soon()) drop.classList.add('over'); });
   drop.addEventListener('dragleave', () => drop.classList.remove('over'));
-  drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); if (e.dataTransfer.files[0]) handle(e.dataTransfer.files[0]); });
+  drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); if (!soon() && e.dataTransfer.files[0]) handle(e.dataTransfer.files[0]); });
   file.addEventListener('change', () => { if (file.files[0]) handle(file.files[0]); });
 
   function setStatus(msg, err) { const s = $('readStatus'); s.textContent = msg; s.classList.toggle('err', !!err); }
@@ -775,7 +776,6 @@
   on('fixBtn', () => toggle('fixBtn', 'fixPanel'));
   on('moreBtn', () => toggle('moreBtn', 'morePanel'));
   on('fullBtn', () => toggle('fullBtn', 'fullPanel'));
-  on('showRedact', () => { $('redact').hidden = false; $('redact').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   // Wipe everything: put every field back to its starting value, forget the saved copy, and reload so
   // nothing from a paystub or earlier answers is left in memory. Reset first because browsers can
   // restore typed values across a reload.
@@ -789,7 +789,6 @@
     location.reload();
   }
   on('clearData', clearData);
-  on('clearSaved', clearData);
 
   for (const id of ['rows', 'eachRows']) $(id).addEventListener('toggle', e => { const k = e.target.dataset && e.target.dataset.k; if (k) e.target.open ? openCalc.add(k) : openCalc.delete(k); }, true);
   document.addEventListener('click', e => {

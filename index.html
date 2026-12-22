@@ -93,6 +93,9 @@ button.next{font:inherit;font-size:16px;font-weight:500;min-height:44px;padding:
 /* inputs */
 .drop{display:grid;place-items:center;text-align:center;border:2px dashed var(--line);border-radius:10px;padding:20px 14px;cursor:pointer;margin:12px 0;transition:border-color .15s;position:relative}
 .drop:hover,.drop.over{border-color:var(--acc)}
+.drop.soon{cursor:not-allowed;opacity:.6;background:var(--field)}
+.drop.soon:hover{border-color:var(--line)}
+.pill{font-style:normal;font-size:12px;font-weight:600;background:var(--line);color:var(--ink);border-radius:999px;padding:2px 9px;vertical-align:middle;margin-left:6px}
 .drop b{font-size:17px}
 .drop small{color:var(--mute)}
 .drop input{position:absolute;width:1px;height:1px;opacity:0}
@@ -294,9 +297,9 @@ footer ul{margin:6px 0 12px;padding-left:20px}
   <section class="card only-run">
     <h2>Your paycheck</h2>
     <div class="only-paystub">
-      <label class="drop" id="drop">
-        <input type="file" id="file" accept="application/pdf,.pdf,image/png,image/jpeg">
-        <span><b>Add your paystub PDF</b><br><small>Drop it here or click to choose it. We read it in this tab only.</small></span>
+      <label class="drop soon" id="drop" aria-disabled="true">
+        <input type="file" id="file" accept="application/pdf,.pdf,image/png,image/jpeg" disabled>
+        <span><b>Add your paystub PDF</b> <em class="pill">Coming soon</em><br><small>For now, type in your numbers below.</small></span>
       </label>
       <p class="status" id="readStatus"></p>
       <button type="button" class="linkbtn" id="useManual">Type it in instead</button>
@@ -461,11 +464,6 @@ footer ul{margin:6px 0 12px;padding-left:20px}
     <div class="out" id="out"></div>
   </section>
 </main>
-
-<footer class="wrap only-run">
-  <a href="#" id="clearSaved">Clear my data</a> · <a href="#redact" id="showRedact">Make a blacked-out copy of your paystub</a>
-</footer>
-
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="tax.js"></script>
 <script src="stub.js"></script>
