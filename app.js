@@ -170,7 +170,7 @@
   const deductionNote = status => `The amount the IRS lets everyone subtract from income before tax. This amount is for ${STATUS_NAME[status] || 'your filing status'}.`;
   const NOTE = {
     taxable: 'What\'s left to be taxed.',
-    tax: 'The tax on your taxable income. Income is taxed in slices, and each slice has its own rate.',
+    tax: 'The tax on your income. Income is taxed in buckets, and each bucket has its own rate.',
     credits: 'Money off your tax itself, for kids and people you support.',
     withholding: 'Taken out of paychecks to pay federal income tax.',
     rate: 'Only your last dollars are taxed at this rate, not all of your pay.',
@@ -279,7 +279,7 @@
     ]));
     A.push(mrow('Standard deduction', '−' + usd(paychecks.deduction), deductionNote(r.status)));
     A.push(mrow('Taxable income', usd(paychecks.taxable), NOTE.taxable));
-    B.push(mrow('Income tax', usd(round10(paychecks.before)), 'The tax on your combined taxable income. Income is taxed in slices, and each slice has its own rate.', bl(paychecks.brackets, ''), '', 'on ' + usd(paychecks.taxable)));
+    B.push(mrow('Income tax', usd(round10(paychecks.before)), 'The tax on your income. Income is taxed in buckets, and each bucket has its own rate.', bl(paychecks.brackets, ''), '', 'on ' + usd(paychecks.taxable)));
     if (paychecks.credits) B.push(mrow('Tax credits', '−' + usd(round10(Math.min(paychecks.credits, paychecks.before))), NOTE.credits));
     if (full && Math.abs(extra) >= 5) {
       B.push(mrow('Tax on paychecks', usd(c.final[2]), 'The tax on your two paychecks.'));
