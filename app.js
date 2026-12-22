@@ -59,23 +59,23 @@
     $('freq').value = best;
   }
 
-  // Gut check: show the yearly pay this adds up to, so a wrong number is easy to spot.
+  // Gut check: show what the paycheck adds up to in a year, so a wrong pay schedule is easy to spot.
+  // "Looks right to me" hides it until the numbers or the schedule change.
+  const gutSig = () => [num('grossCur'), num('grossYtd'), $('freq').value, payDateSet ? $('payDate').value : ''].join('|');
   function gutCheck(pd, left) {
     const g = num('grossCur'), y = num('grossYtd'), f = $('freq').value;
-    if (!(g > 0)) { $('gut').innerHTML = ''; return; }
+    if (!(g > 0) || $('gutOk').value === gutSig()) { $('gut').innerHTML = ''; return; }
     const total = Tax.paychecksInYear(pd, f);
-    const yearly = round1k(y > 0 ? y + g * left : g * total);
+    const regular = Math.max(0, g - num('oneOff'));
+    const salary = round1k(regular * total);
+    const soFar = round1k(y > 0 ? y + g * left : g * total);
     const how = FREQ_WORDS[f];
-    const msg = freqSet ? `Paid ${how}, that's about ${usd(yearly)} a year before anything comes out. Sound right?`
-      : y > 0 ? `Looks like you're paid ${how}. That's about ${usd(yearly)} a year before anything comes out. Sound right?`
-      : `Paid ${how}? That's about ${usd(yearly)} a year before anything comes out.`;
+    const lead = freqSet ? `Paid ${how} means ${total} paychecks a year.` : y > 0 ? `Looks like you're paid ${how}, which is ${total} paychecks a year.` : `Paid ${how}? That's ${total} paychecks a year.`;
+    let msg = `${lead} ${usd(regular, true)} × ${total} is about <b>${usd(salary)} a year</b> before anything comes out. Sound right?`;
+    // Total pay differs from salary when pay so far this year includes more than regular paychecks.
     let nudge = '';
-    if (y > 0) {
-      const expected = g * Math.max(1, total - left);
-      if (y < expected * 0.7) nudge = 'Your pay so far this year is lower than this paycheck suggests. Did you start this job this year or get a raise? That\'s fine, we use both.';
-      else if (y > expected * 1.3) nudge = 'Your pay so far this year is higher than this paycheck suggests, maybe from a bonus. That\'s fine, we use both.';
-    }
-    $('gut').innerHTML = `${msg} <a href="#" id="gutChange">Change how often</a>` + (nudge ? `<small>${nudge}</small>` : '');
+    if (y > 0 && Math.abs(soFar - salary) > salary * 0.03) nudge = `Counting your pay so far this year, you're on track for about ${usd(soFar)} in total. That's different from your salary because of things like a bonus, a raise or a new job. We use both.`;
+    $('gut').innerHTML = `${msg}<span class="gutbtns"><button type="button" class="ghostbtn" id="gutOkBtn">Looks right to me</button><a href="#" id="gutChange">Change how often</a></span>` + (nudge ? `<small>${nudge}</small>` : '');
   }
 
   function compute() {
@@ -515,9 +515,12 @@
   document.addEventListener('click', e => {
     if (e.target.id === 'leftReset') { e.preventDefault(); leftManual = false; compute(); }
     if (e.target.id === 'spouseChecksReset') { e.preventDefault(); spouseChecksManual = false; compute(); }
-    if (e.target.id === 'gutChange') { e.preventDefault(); $('freq').focus(); }
+    if (e.target.id === 'gutChange') { e.preventDefault(); for (const id of ['payDate', 'freq']) $(id).classList.add('hl'); $('freq').focus(); }
+    if (e.target.id === 'gutOkBtn') { e.preventDefault(); $('gutOk').value = gutSig(); clearHl(); compute(); }
   });
 
+  const clearHl = () => { for (const id of ['payDate', 'freq']) $(id).classList.remove('hl'); };
+  for (const id of ['payDate', 'freq']) $(id).addEventListener('change', clearHl);
   $('payDate').value = isoLocal(new Date());
   restoreInputs();
   setStage($('stage').value || 'start');
