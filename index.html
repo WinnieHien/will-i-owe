@@ -59,8 +59,11 @@ button.next{font:inherit;font-size:16px;font-weight:500;min-height:44px;padding:
 .actbtn::after{content:none}
 .primarybtn{font:inherit;font-size:16px;font-weight:600;min-height:48px;padding:10px 22px;border-radius:12px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;justify-self:start}
 .mathpanel{display:grid;gap:12px;padding-top:14px}
-#mathTabs,#splitSwap{justify-self:start}
+#mathTabs{justify-self:start}
 .mathpanel[hidden],.fix[hidden],.evennote[hidden]{display:none}
+.splitseg{justify-self:start}
+.splitseg em{font-style:normal;font-size:12px;border:1px solid currentColor;border-radius:999px;padding:0 7px;margin-left:6px;opacity:.8}
+.coverbox{display:grid}
 .fixbox{display:grid;gap:12px;margin-top:6px}
 .fix{border-top:1px solid var(--line);padding-top:12px}
 .evennote{margin:0;font-size:15px;border-left:3px solid var(--owe);padding-left:10px}
@@ -222,17 +225,22 @@ footer ul{margin:6px 0 12px;padding-left:20px}
         </div>
         <div id="viewTogether"><div class="calc" id="rows"></div></div>
         <div id="viewEach" hidden>
-          <div class="split" id="split">
-            <div><b id="splitTitle"></b></div>
-            <div class="sgrid" id="splitGrid"></div>
-            <div class="hint" id="splitShared"></div>
-            <details id="howSplit" class="how"><summary>How we split it by pay</summary>
-              <div class="hint" id="howText"></div>
-              <div class="sgrid" id="howGrid"></div>
-            </details>
-            <button type="button" class="linkbtn" id="splitSwap"></button>
-            <p class="evennote" id="evenNote" hidden></p>
-          </div>
+          <div class="seg splitseg" role="group" aria-label="How to split the tax"><button type="button" data-split="pay">Split by pay <em>Recommended</em></button><button type="button" data-split="even">Split evenly</button></div>
+          <p class="evennote" hidden></p>
+          <div class="calc calc4" id="eachRows"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="coverbox" id="coverBox">
+      <button type="button" class="actbtn" id="coverBtn" aria-expanded="false" aria-controls="coverPanel"><b>Who's covering what</b><span>See who owes what, and how to even it out</span></button>
+      <div class="mathpanel" id="coverPanel" hidden>
+        <div class="seg splitseg" role="group" aria-label="How to split the tax"><button type="button" data-split="pay">Split by pay <em>Recommended</em></button><button type="button" data-split="even">Split evenly</button></div>
+        <p class="evennote" hidden></p>
+        <div class="split" id="split">
+          <div><b id="splitTitle"></b></div>
+          <div class="sgrid" id="splitGrid"></div>
+          <div class="hint" id="splitShared"></div>
         </div>
       </div>
     </div>
