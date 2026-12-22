@@ -145,7 +145,7 @@
     const k = slug(label), cs = Array.isArray(cells) ? cells : [cells];
     // Colour says why a line helps or hurts: things that lower what you owe are green, what's left to pay is amber.
     const tone = { 'Federal Withholding': 'good', 'Refund': 'good', 'Balance due': 'owe' }[label];
-    cls = [cls, tone].filter(Boolean).join(' ');
+    cls = [cls, /\bnotone\b/.test(cls || '') ? '' : tone].filter(Boolean).join(' ');
     return `<details class="mrow${cs.length > 1 ? ' c4' : ''}${cls ? ' ' + cls : ''}" data-k="${k}"${openCalc.has(k) ? ' open' : ''}><summary><span>${label}${tag ? ` <small class="on">${tag}</small>` : ''}</span>${cs.map(c => `<span>${/^−/.test(c) ? `<span class="neg">${c}</span>` : c}</span>`).join('')}</summary>` +
       `<div class="more">${note ? `<p class="note">${note}</p>` : ''}${(lines || []).filter(Boolean).join('')}</div></details>`;
   }
@@ -222,7 +222,7 @@
     const jointLines = bracketLines(paychecks.brackets, 'As a couple: ').map((t, i) => crow(t, '', '', usd(paychecks.brackets[i].tax)));
 
     const gapY = c.shareYou - r.withheldYou, gapS = (paychecks.tax - c.shareYou) - sp.fit;
-    const outcome = g => Math.abs(g) < 50 ? 'About right' : g > 0 ? `Owe ${usd(round10(g))}` : `Back ${usd(round10(-g))}`;
+    const outcome = g => Math.abs(g) < 50 ? 'About right' : g > 0 ? `<span class="oc-owe">Owe ${usd(round10(g))}</span>` : `<span class="oc-good">Back ${usd(round10(-g))}</span>`;
     const wy = round10(r.withheldYou), wt = round10(r.withheld);
     const futureFit = full ? num('futureBonus') * Tax.SUPPLEMENTAL_RATE : 0;
     const left = r.left;
@@ -253,7 +253,7 @@
       futureFit ? crow('Bonus or stock still coming, at 22%', usd(round10(futureFit)), '', '') : '',
     ]));
     const [label, lnote] = settle(r);
-    C.push(mrow(label, [full ? '' : outcome(gapY), full ? '' : outcome(gapS), usd(round10(Math.abs(r.gap)))], lnote, [], 'tot'));
+    C.push(mrow(label, [full ? '' : outcome(gapY), full ? '' : outcome(gapS), `<span class="${owes(r.gap) ? 'oc-owe' : getsBack(r.gap) ? 'oc-good' : ''}">${usd(round10(Math.abs(r.gap)))}</span>`], lnote, [], 'tot notone'));
     return steps(A, B, C, label, head);
   }
 
