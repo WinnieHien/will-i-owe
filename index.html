@@ -327,6 +327,26 @@ footer ul{margin:6px 0 12px;padding-left:20px}
       </div>
     </details>
 
+    <details class="ask" id="xDetails">
+      <summary><span>I have income outside of work, like interest or investments</span><span class="badge" id="b-xinc">Not added</span></summary>
+      <p class="hint" style="margin-top:10px;font-size:15px">Nothing is taken out of this for taxes. You send it to the IRS yourself, usually four times a year. These are called estimated tax payments. This answer is separate from your paycheck answer above.</p>
+      <p class="hint">Totals for the whole year.</p>
+      <div class="grid">
+        <div><label for="incInterest">Interest from a bank<br><span class="hint">Savings or CDs</span></label><input id="incInterest" inputmode="decimal" value="0"></div>
+        <div><label for="incDividends">Dividends<br><span class="hint">From stocks or funds you own</span></label><input id="incDividends" inputmode="decimal" value="0"></div>
+        <div><label for="incGains">Profit from selling stock or crypto<br><span class="hint">What you sold for, minus what you paid</span></label><input id="incGains" inputmode="decimal" value="0"></div>
+      </div>
+      <details class="ask" id="moreInc">
+        <summary><span>Other income sources</span><span class="badge" id="b-moreinc">Not added</span></summary>
+        <div class="grid">
+          <div><label for="incSideWork">Side work or freelance<br><span class="hint">Gig or contract work</span></label><input id="incSideWork" inputmode="decimal" value="0"></div>
+          <div><label for="incRent">Rent you collect<br><span class="hint">What's left after costs like repairs</span></label><input id="incRent" inputmode="decimal" value="0"></div>
+          <div><label for="incOther">Unemployment or anything else<br><span class="hint">Money the IRS counts as income</span></label><input id="incOther" inputmode="decimal" value="0"></div>
+        </div>
+      </details>
+      <div class="xout" id="xout" aria-live="polite"></div>
+    </details>
+
     <details class="ask">
       <summary><span>I have big deductions, like mortgage interest or donations</span><span class="badge" id="b-deductions">Not added</span></summary>
       <div class="grid">
@@ -342,27 +362,6 @@ footer ul{margin:6px 0 12px;padding-left:20px}
       </div>
       <p class="hint" id="penaltyNote" style="margin-top:10px;font-size:15px"></p>
     </details>
-  </section>
-
-  <!-- Income outside your paycheck: its own question, answered with estimated tax payments -->
-  <section class="card only-run" id="extra">
-    <h2>Income outside your paycheck</h2>
-    <p class="hint" style="font-size:15px">Interest, dividends, side work and stock sales don't have tax taken out. You send it to the IRS yourself, usually four times a year. These are called estimated tax payments.</p>
-    <p class="hint" style="margin-top:10px">Totals for the whole year. This is separate from your paycheck answer above.</p>
-    <div class="grid">
-      <div><label for="incInterest">Interest from a bank<br><span class="hint">Savings or CDs</span></label><input id="incInterest" inputmode="decimal" value="0"></div>
-      <div><label for="incDividends">Dividends<br><span class="hint">From stocks or funds you own</span></label><input id="incDividends" inputmode="decimal" value="0"></div>
-      <div><label for="incGains">Profit from selling stock or crypto<br><span class="hint">What you sold for, minus what you paid</span></label><input id="incGains" inputmode="decimal" value="0"></div>
-    </div>
-    <details class="ask" id="moreInc">
-      <summary><span>Other income sources</span><span class="badge" id="b-moreinc">Not added</span></summary>
-      <div class="grid">
-        <div><label for="incSideWork">Side work or freelance<br><span class="hint">Gig or contract work</span></label><input id="incSideWork" inputmode="decimal" value="0"></div>
-        <div><label for="incRent">Rent you collect<br><span class="hint">What's left after costs like repairs</span></label><input id="incRent" inputmode="decimal" value="0"></div>
-        <div><label for="incOther">Unemployment or anything else<br><span class="hint">Money the IRS counts as income</span></label><input id="incOther" inputmode="decimal" value="0"></div>
-      </div>
-    </details>
-    <div class="xout" id="xout" aria-live="polite"></div>
   </section>
 
   <!-- Blacked-out copy, opened from the footer -->
@@ -394,7 +393,7 @@ footer ul{margin:6px 0 12px;padding-left:20px}
   <ul>
     <li>Not included yet: state tax, Social Security and Medicare, and some special deductions and credits.</li>
     <li>It assumes your future paychecks match your latest regular one.</li>
-    <li>Income outside your paycheck is figured on its own, in its own section.</li>
+    <li>Income outside your paycheck is figured on its own, apart from your paycheck answer.</li>
     <li>Tax tables: IRS Rev. Proc. 2025-32 (2026) and Rev. Proc. 2026-35 (2027).</li>
   </ul>
   This is an estimate to help you plan, not tax advice. Your numbers are saved in this browser only and never leave your device.

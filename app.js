@@ -321,6 +321,8 @@
     };
     badge('b-bonus', effects.bonus, num('futureBonus') || num('oneOff'));
     renderExtra(xinc);
+    $('b-xinc').textContent = !xinc.total ? 'Not added' : xinc.tax < 5 ? 'No change' : `Adds ${usd(round10(xinc.tax))}`;
+    $('b-xinc').classList.toggle('on', xinc.total > 0);
     const otherSrc = num('incSideWork') + num('incRent') + num('incOther');
     $('b-moreinc').textContent = otherSrc > 0 ? `${usd(otherSrc)} added` : 'Not added';
     $('b-moreinc').classList.toggle('on', otherSrc > 0);
@@ -656,5 +658,6 @@
   setStage($('stage').value || 'start');
   setSource($('source').value);
   if (num('incSideWork') + num('incRent') + num('incOther') > 0) $('moreInc').open = true;
+  if (num('incInterest') + num('incDividends') + num('incGains') > 0 || $('moreInc').open) $('xDetails').open = true;
   compute();
 }
