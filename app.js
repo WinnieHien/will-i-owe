@@ -18,7 +18,7 @@
   // "Set" flags mean the person chose a value, so we stop filling it in for them.
   let leftManual = false, payDateSet = false, freqSet = false, spouseDateSet = false, spouseFreqSet = false, spouseChecksManual = false;
   const openCalc = new Set();
-  const OTHER_INCOME = [['incInterest', 'Interest from a bank'], ['incDividends', 'Dividends'], ['incSideWork', 'Side work or freelance'], ['incGains', 'Profit from selling stock or crypto'], ['incOther', 'Other income']];
+  const OTHER_INCOME = [['incInterest', 'Interest from a bank'], ['incDividends', 'Dividends'], ['incSideWork', 'Side work or freelance'], ['incGains', 'Profit from selling stock or crypto'], ['incRent', 'Rent you collect'], ['incOther', 'Other income']];
   const otherIncomeTotal = () => OTHER_INCOME.reduce((t, [id]) => t + num(id), 0);
   const stage = () => $('stage').value;
   function setStage(s) { $('stage').value = s; document.body.dataset.stage = s; }
@@ -321,6 +321,9 @@
     };
     badge('b-bonus', effects.bonus, num('futureBonus') || num('oneOff'));
     renderExtra(xinc);
+    const otherSrc = num('incSideWork') + num('incRent') + num('incOther');
+    $('b-moreinc').textContent = otherSrc > 0 ? `${usd(otherSrc)} added` : 'Not added';
+    $('b-moreinc').classList.toggle('on', otherSrc > 0);
     badge('b-deductions', effects.deductions, num('itemized'));
     const prior = num('priorTax') > 0;
     $('b-penalty').textContent = prior ? (everything.safe ? 'No penalty' : 'Penalty possible') : 'Not added';
@@ -652,5 +655,6 @@
   restoreInputs();
   setStage($('stage').value || 'start');
   setSource($('source').value);
+  if (num('incSideWork') + num('incRent') + num('incOther') > 0) $('moreInc').open = true;
   compute();
 }
