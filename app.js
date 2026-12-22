@@ -178,11 +178,10 @@
     const bl = (rows, who) => rows.map((b, i) =>
       ln(`${who}${i === 0 ? 'The first' : i === rows.length - 1 ? 'The last' : 'The next'} ${usd(b.amount)} at ${Math.round(b.rate * 100)}%`, usd(b.tax)));
     const futureFit = full ? num('futureBonus') * Tax.SUPPLEMENTAL_RATE : 0;
-    const yearNote = `Tax year ${r.year} · ${plural(r.left, 'paycheck')} left this year`;
     const left = r.left, wy = round10(r.withheldYou), wt = round10(r.withheld);
     const out = [];
-    out.push(more('income', 'Everything you\'ll earn this year <small>An estimate for the full year, from your Gross Pay minus Pre-tax deductions.</small>', usd(yw + sw), [
-      ln(`You <small>${yearNote}</small>`, usd(yw)),
+    out.push(more('income', `Everything you'll earn this year <small>An estimate for the full year, from your Gross Pay minus Pre-tax deductions. Tax year ${r.year}.</small>`, usd(yw + sw), [
+      ln(`You <small>${usd(Math.max(0, num('grossYtd') - num('pretaxYtd')))} so far${paychecks.left ? `, plus ${plural(paychecks.left, 'more paycheck')} at ${usd(paychecks.regWages, true)}` : ''}</small>`, usd(yw)),
       ln(`Your spouse <small>${usd(sp.ytdW)} so far${sp.n ? `, plus ${plural(sp.n, 'more paycheck')} at ${usd(sp.per, true)}` : ''}</small>`, usd(sw)),
     ]));
     out.push(ln('The part that isn\'t taxed <small>Everyone gets this much tax free, so each of you gets your own.</small>', '−' + usd(paychecks.deduction)));
@@ -291,7 +290,6 @@
     const extra = everything.gap - paychecks.gap;
     $('compare').textContent = `From your paychecks alone, you'd ${shortAnswer(paychecks.gap)}. ` +
       (Math.abs(extra) >= 5 ? `Everything else ${extra > 0 ? 'adds' : 'takes off'} about ${usd(round10(Math.abs(extra)))}.` : 'Everything else doesn\'t change it.');
-    const yearNote = `Tax year ${r.year} · ${plural(r.left, 'paycheck')} left this year`;
 
     // Want to fix it?
     let a = '', text, small = '';
@@ -399,7 +397,7 @@
     const last = r.brackets.length - 1;
     const rows = [
       more('income', 'Everything you\'ll earn this year', usd(r.agi), [
-        ln(`Your Gross Pay, minus Pre-tax deductions <small>An estimate for the full year. It should match box 1 of your W-2 next January. ${yearNote}</small>`, usd(r.wages)),
+        ln(`Your Gross Pay, minus Pre-tax deductions <small>${usd(Math.max(0, num('grossYtd') - num('pretaxYtd')))} so far${r.left ? `, plus ${plural(r.left, 'more paycheck')} at ${usd(r.regWages, true)}` : ''}. An estimate for the full year. It should match box 1 of your W-2 next January. Tax year ${r.year}.</small>`, usd(r.wages)),
         together ? (sp.wages ? ln(`Your spouse's pay <small>${usd(sp.ytdW)} so far, plus ${plural(sp.n, 'more paycheck')} at ${usd(sp.per, true)}</small>`, usd(sp.wages))
           : ln('Your spouse\'s pay <small>Not added yet. Add their paycheck above.</small>', usd(0))) : '',
       ]),
