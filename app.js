@@ -483,9 +483,9 @@
 
   // ---------- steps and buttons ----------
   const on = (id, fn) => $(id).addEventListener('click', e => { e.preventDefault(); fn(e); });
-  const begin = src => { setSource(src); setStage('1'); compute(); };
-  on('startPaystub', () => { begin('paystub'); $('file').click(); });
-  on('startManual', () => { begin('manual'); $('grossCur').focus(); });
+  const begin = st => { if (!$('source').value) setSource('paystub'); setStage(st); compute(); window.scrollTo({ top: 0 }); };
+  on('startQuick', () => begin('1'));
+  on('startFull', () => begin('2'));
   on('useManual', () => { setSource('manual'); compute(); });
   on('useStub', () => { setSource('paystub'); compute(); });
   on('toStage2', () => { setStage('2'); compute(); $('stage2').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
