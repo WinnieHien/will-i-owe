@@ -164,58 +164,51 @@
   // Negative amounts are good news (they lower the tax bill), so show them in green with a real minus sign.
   const money = n => n < 0 ? `<span class="neg">−${usd(-n)}</span>` : usd(n);
 
-  // "Show me the math" for a couple: the same steps as everyone gets, one column each plus the household.
-  function coupleMath(paychecks, r, sp, full, extra) {
-    const even = $('splitMode').value === 'even';
-    const T = Tax.YEARS[paychecks.year], std = T.std.single;
-    const c = coupleChain(paychecks, sp, even);
-    const yw = paychecks.wages, sw = sp.wages;
-    const row = (label, y, s, t, cls) => `<div class="crow ${cls || ''}"><span>${label}</span><span>${y}</span><span>${s}</span><span>${t}</span></div>`;
-    const m3 = (label, a, cls) => row(label, money(a[0]), money(a[1]), money(a[2]), cls);
-    const more = (k, label, cells, lines) =>
-      `<details data-k="${k}"${openCalc.has(k) ? ' open' : ''}><summary><span>${label}</span><span>${cells[0]}</span><span>${cells[1]}</span><span>${cells[2]}</span></summary><div class="more">${lines.filter(Boolean).join('')}</div></details>`;
-    const bracketLines = (rows, who) => rows.map((b, i) =>
-      `${who}${i === 0 ? 'The first' : i === rows.length - 1 ? 'The last' : 'The next'} ${usd(b.amount)} at ${Math.round(b.rate * 100)}%`);
-    const aloneLines = [];
-    for (const [who, wages, col] of [['You: ', yw, 0], ['Your spouse: ', sw, 1]]) {
-      const rows = Tax.bracketRows(Math.max(0, wages - std), T.starts.single);
-      bracketLines(rows, who).forEach((t, i) => aloneLines.push(row(t, col === 0 ? usd(rows[i].tax) : '', col === 1 ? usd(rows[i].tax) : '', '')));
-    }
-    const jointLines = bracketLines(paychecks.brackets, 'As a couple: ').map((t, i) => row(t, '', '', usd(paychecks.brackets[i].tax)));
+  // Testing aid: ?math=2 moves the "filed on your own" and "savings" steps into the Together view.
+  const MATH2 = new URLSearchParams(location.search).get('math') === '2';
 
-    const gapY = c.shareYou - r.withheldYou, gapS = (paychecks.tax - c.shareYou) - sp.fit;
-    const outcome = g => Math.abs(g) < 50 ? 'About right' : g > 0 ? `Owe ${usd(round10(g))}` : `Back ${usd(round10(-g))}`;
-    const wy = round10(r.withheldYou), wt = round10(r.withheld);
+  // "Show me the math" for a couple, in household numbers. The per-person split lives in "Each of you".
+  function householdMath(paychecks, r, sp, full, extra) {
+    const T = Tax.YEARS[paychecks.year], std = T.std.single;
+    const c = coupleChain(paychecks, sp, false);
+    const yw = paychecks.wages, sw = sp.wages;
+    const ln = (x, y, cls) => `<div class="ln ${cls || ''}"><span>${x}</span><span>${y}</span></div>`;
+    const more = (k, x, y, lines) =>
+      `<details data-k="${k}"${openCalc.has(k) ? ' open' : ''}><summary><span>${x}</span><span>${y}</span></summary><div class="more">${lines.filter(Boolean).join('')}</div></details>`;
+    const bl = (rows, who) => rows.map((b, i) =>
+      ln(`${who}${i === 0 ? 'The first' : i === rows.length - 1 ? 'The last' : 'The next'} ${usd(b.amount)} at ${Math.round(b.rate * 100)}%`, usd(b.tax)));
     const futureFit = full ? num('futureBonus') * Tax.SUPPLEMENTAL_RATE : 0;
-    const left = r.left;
+    const left = r.left, wy = round10(r.withheldYou), wt = round10(r.withheld);
     const out = [];
-    out.push(row('', 'You', 'Your spouse', 'Together', 'h'));
-    out.push(row(`Everything you'll earn this year <small>An estimate for the full year, from your Gross Pay minus Pre-tax deductions. Your spouse: ${usd(sp.ytdW)} so far${sp.n ? `, plus ${plural(sp.n, 'more paycheck')} at ${usd(sp.per, true)}` : ''}.</small>`, usd(yw), usd(sw), usd(yw + sw)));
-    out.push(row('The part that isn\'t taxed <small>Everyone gets this much tax free, so each of you gets your own.</small>', '−' + usd(std), '−' + usd(std), '−' + usd(paychecks.deduction)));
-    out.push(row('The part that\'s taxed <small>A green minus is tax-free amount you don\'t use. It lowers the tax on your partner\'s pay.</small>', money(yw - std), money(sw - std), usd(paychecks.taxable)));
-    if (even) {
-      out.push(row('Tax on that part, filing together', '', '', usd(round10(paychecks.before))));
-      if (paychecks.credits) out.push(row('Money off for kids and people you support', '', '', '−' + usd(round10(Math.min(paychecks.credits, paychecks.before)))));
-    } else {
-      out.push(more('alone', 'Tax if you each filed on your own <small>What each of you would owe if you were single. Being married is what saves you the difference below.</small>', c.alone.map(money), aloneLines));
-      out.push(more('together', 'Savings from filing together <small>Couples get wider tax brackets, and any tax-free amount one of you doesn\'t use goes to the other. Shared by how much each of you earns.</small>', c.saving.map(money), jointLines));
-      out.push(m3('Tax filing together <small>What the IRS figures on your combined pay.</small>', c.joint, 'sub'));
-      if (paychecks.credits) out.push(m3('Money off for kids and people you support <small>Shared by how much each of you earns.</small>', c.credit));
-    }
-    out.push(m3(full ? 'Tax from your two paychecks' : 'Your tax for the year', c.final, full ? 'sub' : 'tot'));
-    if (full && Math.abs(extra) >= 5) {
-      out.push(row('Everything else you added <small>Bonus, stock or big deductions. Shared between you.</small>', '', '', money(round10(extra))));
-      out.push(row('Your tax for the year', '', '', usd(round10(r.tax)), 'tot'));
-    }
-    out.push(more('withheld', 'Federal Withholding <small>Taken out of paychecks to pay federal income tax</small>', [usd(wy), usd(wt - wy), usd(wt)], [
-      row('Federal Withholding so far this year', usd(round10(num('ytdFit'))), usd(round10(sp.ytdF)), usd(round10(num('ytdFit') + sp.ytdF))),
-      left ? row(`${plural(left, 'more paycheck')} at ${usd(r.regFit, true)}`, usd(round10(r.regFit * left)), '', '') : '',
-      sp.n ? row(`${plural(sp.n, 'more paycheck')} at ${usd(sp.perFit, true)}`, '', usd(round10(sp.perFit * sp.n)), '') : '',
-      futureFit ? row('Bonus or stock still coming, at 22%', usd(round10(futureFit)), '', '') : '',
+    out.push(more('income', 'Everything you\'ll earn this year <small>An estimate for the full year, from your Gross Pay minus Pre-tax deductions.</small>', usd(yw + sw), [
+      ln('You', usd(yw)),
+      ln(`Your spouse <small>${usd(sp.ytdW)} so far${sp.n ? `, plus ${plural(sp.n, 'more paycheck')} at ${usd(sp.per, true)}` : ''}</small>`, usd(sw)),
     ]));
-    const label = owes(r.gap) ? 'What you\'ll owe' : getsBack(r.gap) ? 'What comes back to you' : 'Difference';
-    out.push(row(label, full ? '' : outcome(gapY), full ? '' : outcome(gapS), usd(round10(Math.abs(r.gap))), 'tot'));
-    out.push(row('Your top rate <small>Only your last dollars are taxed at this rate, not all of your pay.</small>', '', '', Math.round(r.marginal * 100) + '%'));
+    out.push(ln('The part that isn\'t taxed <small>Everyone gets this much tax free, so each of you gets your own.</small>', '−' + usd(paychecks.deduction)));
+    out.push(ln('The part that\'s taxed', usd(paychecks.taxable)));
+    if (MATH2) {
+      const alone = [];
+      for (const [who, wages] of [['You: ', yw], ['Your spouse: ', sw]]) alone.push(...bl(Tax.bracketRows(Math.max(0, wages - std), T.starts.single), who));
+      out.push(more('alone', 'Tax if you each filed on your own <small>What each of you would owe if you were single.</small>', usd(c.alone[2]), alone));
+      out.push(more('together', 'Savings from filing together <small>Couples get wider tax brackets, and any tax-free amount one of you doesn\'t use goes to the other.</small>', money(c.saving[2]), bl(paychecks.brackets, 'As a couple: ')));
+      out.push(ln('Tax filing together <small>What the IRS figures on your combined pay.</small>', usd(c.joint[2])));
+    } else {
+      out.push(more('brackets', 'Tax on that part <small>What the IRS figures on your combined pay.</small>', usd(round10(paychecks.before)), bl(paychecks.brackets, '')));
+    }
+    if (paychecks.credits) out.push(ln('Money off for kids and people you support', '−' + usd(round10(Math.min(paychecks.credits, paychecks.before)))));
+    if (full && Math.abs(extra) >= 5) {
+      out.push(ln('Tax from your two paychecks', usd(c.final[2])));
+      out.push(ln('Everything else you added <small>Bonus, stock or big deductions.</small>', money(round10(extra))));
+    }
+    out.push(ln('Your tax for the year', usd(full ? round10(r.tax) : c.final[2]), 'tot'));
+    out.push(more('withheld', 'Federal Withholding <small>Taken out of paychecks to pay federal income tax</small>', usd(wt), [
+      ln('Federal Withholding so far this year', usd(round10(num('ytdFit') + sp.ytdF))),
+      left ? ln(`${plural(left, 'more paycheck')} at ${usd(r.regFit, true)}`, usd(round10(r.regFit * left))) : '',
+      sp.n ? ln(`Your spouse's ${plural(sp.n, 'more paycheck')} at ${usd(sp.perFit, true)}`, usd(round10(sp.perFit * sp.n))) : '',
+      futureFit ? ln('Bonus or stock still coming, at 22%', usd(round10(futureFit))) : '',
+    ]));
+    out.push(ln(owes(r.gap) ? 'What you\'ll owe' : getsBack(r.gap) ? 'What comes back to you' : 'Difference', usd(round10(Math.abs(r.gap))), 'tot'));
+    out.push(ln('Your top rate <small>Only your last dollars are taxed at this rate, not all of your pay.</small>', Math.round(r.marginal * 100) + '%'));
     return out.join('');
   }
 
@@ -287,10 +280,10 @@
 
     // Answer
     $('answerLabel').textContent = full ? 'With everything you added' : together ? 'Based on both of your paychecks' : 'Based on your paychecks alone';
-    $('headline').innerHTML = owe ? `Yes, you'll likely owe about <em class="owe">${usd(amt)}</em> in April.`
+    $('headline').innerHTML = owe ? `You'll likely owe about <em class="owe">${usd(amt)}</em> in April.`
       : back ? `No, you're on track. You'll likely get about <em class="back">${usd(amt)}</em> back.`
       : 'You\'re right on target. You won\'t owe much, if anything.';
-    const what = full ? 'your tax for the year' : 'the tax on your pay';
+    const what = full ? 'the tax needed to cover your income for the year' : 'the tax needed to cover your work income for the year';
     $('why').textContent = owe ? `Your paychecks will take out about ${usd(amt)} less than ${what}.`
       : back ? `Your paychecks will take out about ${usd(amt)} more than ${what}. The extra comes back to you as a refund.`
       : `Your paychecks will take out about the same as ${what}.`;
@@ -315,15 +308,18 @@
       text = `You could take home about ${usd(pc)} more each paycheck instead of waiting for a refund.`;
       small = 'Lower step 4(c) on your W-4, the form you gave your employer. Keeping a little extra is fine if your pay might change.';
     } else text = 'Nothing to change.';
-    $('fixSummary').textContent = owe ? 'Want to fix it?' : back ? 'Want more in each paycheck instead?' : 'Anything to change?';
+    $('fixBox').style.display = owe || back ? '' : 'none';
+    $('fixBtn').textContent = owe ? 'Fix it' : 'Get more in each paycheck';
     $('actAmt').textContent = a; $('actText').textContent = text; $('actSmall').textContent = small;
+    $('mathSub').textContent = owe || back ? `See how we got to ${usd(amt)}` : 'See how we got here';
 
-    // Who's covering what: the paychecks' tax, split between the two of you
-    $('split').style.display = together ? '' : 'none';
+    // Each of you: the paychecks' tax, split between the two of you
+    $('mathTabs').style.display = together ? '' : 'none';
+    if (!together) setView('together');
     if (together) {
       const even = $('splitMode').value === 'even';
       const yw = paychecks.wages, sw = sp.wages, tot = yw + sw;
-      const c = coupleChain(paychecks, sp, even), sh = c.sh;
+      const c = coupleChain(paychecks, sp, even), sh = coupleChain(paychecks, sp, false).sh;
       const shareY = c.shareYou, shareS = paychecks.tax - shareY;
       const takenY = paychecks.withheldYou, takenS = sp.fit;
       const gapY = shareY - takenY, gapS = shareS - takenS;
@@ -332,22 +328,30 @@
       const pct = f => `${Math.round(f * 100)}%`;
       const row = (k, y, s, t, cls) => `<div class="k ${cls || ''}">${k}</div><div class="${cls || ''}">${y}</div><div class="${cls || ''}">${s}</div><div class="${cls || ''}">${t === undefined ? '' : t}</div>`;
       const amounts = (k, a) => row(k, money(a[0]), money(a[1]), money(a[2]));
-      let html = `<div></div><div class="h">You</div><div class="h">Your spouse</div><div class="h">Together</div>`;
-      if (!even) {
-        html += row('Share of your pay', tot ? pct(yw / tot) : '—', tot ? pct(sw / tot) : '—', '100%') +
-          amounts('Tax if you each filed on your own', c.alone) +
-          amounts('Slice of the savings', c.slice);
-      }
-      html += amounts('Share of the tax', c.final) +
+      const head = `<div></div><div class="h">You</div><div class="h">Your spouse</div><div class="h">Together</div>`;
+      // When splitting evenly, let the numbers show who is stretched: anyone left "short" stands out.
+      const cell = g => `<div class="res${even && g > 50 ? ' short' : ''}">${state(g)}</div>`;
+      $('splitTitle').textContent = even ? 'We split your tax evenly between you.' : 'We split your tax by what each of you earns.';
+      $('splitGrid').innerHTML = head + amounts('Share of the tax', c.final) +
         row('Federal Withholding', usd(round10(takenY)), usd(round10(takenS)), usd(round10(takenY + takenS))) +
-        row('Where that leaves you', state(gapY), state(gapS), state(gapY + gapS), 'res') +
-        row('To even it out', fix(gapY, paychecks.left), fix(gapS, sp.n));
-      $('splitGrid').innerHTML = html;
+        `<div class="k res">Where that leaves you</div>${cell(gapY)}${cell(gapS)}${cell(gapY + gapS)}` +
+        row('To even it out', fix(gapY, paychecks.left), fix(gapS, sp.n), '');
+      const showHow = !even && !MATH2;
+      $('howSplit').style.display = showHow ? '' : 'none';
+      if (showHow) {
+        const cp = coupleChain(paychecks, sp, false);
+        $('howText').textContent = `Each of you starts with the tax you'd owe on your own. The ${usd(round10(Math.abs(sh.savings)))} ${sh.savings < 0 ? 'extra cost' : 'savings'} from filing together${paychecks.credits ? ' and your credits' : ''} ${sh.savings < 0 ? 'is' : 'are'} shared by how much each of you earns.`;
+        $('howGrid').innerHTML = head + row('Share of your pay', tot ? pct(yw / tot) : '—', tot ? pct(sw / tot) : '—', '100%') +
+          amounts('Tax if you each filed on your own', cp.alone) + amounts('Slice of the savings', cp.slice);
+      }
       const extraNote = full && Math.abs(extra) >= 5 ? `The rest of your full picture ${extra > 0 ? 'adds' : 'takes off'} about ${usd(round10(Math.abs(extra)))}. That part is shared between you.` : '';
-      $('splitHow').textContent = even ? 'We split your tax evenly between you.'
-        : `Each of you starts with the tax you'd owe on your own. The ${usd(round10(Math.abs(sh.savings)))} ${sh.savings < 0 ? 'extra cost' : 'savings'} from filing together${paychecks.credits ? ' and your credits' : ''} ${sh.savings < 0 ? 'is' : 'are'} shared by how much each of you earns.`;
       const negNote = !even && (round10(shareY) < 0 || round10(shareS) < 0) ? 'A green minus means that person lowers the household\'s tax by more than they\'d owe on their own.' : '';
       $('splitShared').textContent = [negNote, extraNote].filter(Boolean).join(' ');
+      $('splitSwap').textContent = even ? 'Back to split by pay' : 'See it split evenly instead';
+      const lowerIsSpouse = sw < yw, close = Math.abs(yw - sw) < 0.1 * Math.max(yw, sw, 1);
+      $('evenNote').hidden = !even;
+      $('evenNote').textContent = close ? 'You earn about the same, so this comes out close to splitting by pay.'
+        : `Even looks simple, but ${lowerIsSpouse ? 'your spouse would' : 'you would'} cover as much as ${lowerIsSpouse ? 'you' : 'your spouse'} on much less pay. That's why we split by pay.`;
     }
 
     // How you file
@@ -386,8 +390,7 @@
     $('dedHint').textContent = `Only helps if the total is more than ${usd(Tax.YEARS[everything.year].std[everything.status])}, the amount everyone gets tax free.`;
 
     // Show me the math
-    $('rows').classList.toggle('calc4', together);
-    if (together) { $('rows').innerHTML = coupleMath(paychecks, r, sp, full, extra); return; }
+    if (together) { $('rows').innerHTML = householdMath(paychecks, r, sp, full, extra); return; }
     const ln = (x, y, cls) => `<div class="ln ${cls || ''}"><span>${x}</span><span>${y}</span></div>`;
     const more = (k, x, y, lines) =>
       `<details data-k="${k}"${openCalc.has(k) ? ' open' : ''}><summary><span>${x}</span><span>${y}</span></summary><div class="more">${lines.filter(Boolean).join('')}</div></details>`;
@@ -674,8 +677,17 @@
   on('startOver', () => { setStage('start'); setSource(''); compute(); window.scrollTo({ top: 0 }); });
   on('fileSolo', () => { $('status').value = 'single'; hideSample(); compute(); });
   on('fileJoint', () => { $('status').value = 'mfj'; hideSample(); compute(); });
-  on('splitPay', () => { $('splitMode').value = 'pay'; compute(); });
-  on('splitEven', () => { $('splitMode').value = 'even'; compute(); });
+  on('splitSwap', () => { $('splitMode').value = $('splitMode').value === 'even' ? 'pay' : 'even'; compute(); });
+  // Show me the math: one button opens the panel; Together is the default view.
+  function setView(v) {
+    $('viewTogether').hidden = v !== 'together'; $('viewEach').hidden = v !== 'each';
+    $('tabTogether').setAttribute('aria-pressed', String(v === 'together')); $('tabEach').setAttribute('aria-pressed', String(v === 'each'));
+  }
+  const toggle = (btn, panel) => { const open = $(panel).hidden; $(panel).hidden = !open; $(btn).setAttribute('aria-expanded', String(open)); };
+  on('mathBtn', () => toggle('mathBtn', 'mathPanel'));
+  on('fixBtn', () => toggle('fixBtn', 'fixPanel'));
+  on('tabTogether', () => setView('together'));
+  on('tabEach', () => setView('each'));
   on('showRedact', () => { $('redact').hidden = false; $('redact').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   // Wipe everything: put every field back to its starting value, forget the saved copy, and reload so
   // nothing from a paystub or earlier answers is left in memory. Reset first because browsers can

@@ -51,6 +51,23 @@ button.ghostbtn:hover{border-color:var(--ink)}
 button.next{font:inherit;font-size:16px;font-weight:500;min-height:44px;padding:8px 18px;border-radius:10px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
 .fix .amt{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums}
 .fix small{display:block;color:var(--mute);font-size:14px;margin-top:4px}
+/* answer actions */
+.actbtn{display:grid;gap:2px;text-align:left;width:100%;font:inherit;background:var(--field);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 16px;cursor:pointer;min-height:44px}
+.actbtn:hover{border-color:var(--ink)}
+.actbtn b{font-size:16px;font-weight:600}
+.actbtn span{color:var(--mute);font-size:14px}
+.actbtn::after{content:none}
+.primarybtn{font:inherit;font-size:16px;font-weight:600;min-height:48px;padding:10px 22px;border-radius:12px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;justify-self:start}
+.mathpanel{display:grid;gap:12px;padding-top:14px}
+#mathTabs,#splitSwap{justify-self:start}
+.mathpanel[hidden],.fix[hidden],.evennote[hidden]{display:none}
+.fixbox{display:grid;gap:12px;margin-top:6px}
+.fix{border-top:1px solid var(--line);padding-top:12px}
+.evennote{margin:0;font-size:15px;border-left:3px solid var(--owe);padding-left:10px}
+.sgrid .short{color:var(--owe);font-weight:600}
+.how{margin-top:0;border-top:0;padding-top:0}
+.how summary{font-size:15px}
+.how .sgrid{margin-top:8px}
 /* who's covering what */
 .split{border-top:1px solid var(--line);padding-top:14px;display:grid;gap:10px}
 .split .top{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
@@ -114,7 +131,7 @@ summary{cursor:pointer;font-weight:500;min-height:32px}
 .calc details[open]>summary>span:first-child::before{transform:rotate(90deg)}
 .calc .more .ln{padding-left:1.2em;font-size:14px}
 .calc .more .ln>span:first-child{padding-left:1.2em}
-.calc small{color:var(--mute)}
+.calc small{display:block;font-size:13px;color:var(--mute)}
 .calc .tot{font-weight:600;border-bottom:0}
 .calc .tot>span:first-child{color:var(--ink)}
 /* the math, for a couple */
@@ -198,27 +215,37 @@ footer ul{margin:6px 0 12px;padding-left:20px}
     <div class="meta" id="subline"></div>
     <div class="sample" id="sampleNote">These are sample numbers. Put in yours below to see your answer.</div>
 
-    <div class="split" id="split">
-      <div class="top">
-        <div><b>Who's covering what</b><br><span class="hint" id="splitHow"></span></div>
-        <div class="seg" role="group" aria-label="How to split the tax">
-          <button type="button" id="splitPay">Split by pay</button><button type="button" id="splitEven">Split evenly</button>
+    <div class="mathbox">
+      <button type="button" class="actbtn" id="mathBtn" aria-expanded="false" aria-controls="mathPanel"><b>Show me the math</b><span id="mathSub">See how we got there</span></button>
+      <div class="mathpanel" id="mathPanel" hidden>
+        <div class="seg" id="mathTabs" role="group" aria-label="Which view">
+          <button type="button" id="tabTogether" aria-pressed="true">Together</button><button type="button" id="tabEach" aria-pressed="false">Each of you</button>
+        </div>
+        <div id="viewTogether"><div class="calc" id="rows"></div></div>
+        <div id="viewEach" hidden>
+          <div class="split" id="split">
+            <div><b id="splitTitle"></b></div>
+            <div class="sgrid" id="splitGrid"></div>
+            <div class="hint" id="splitShared"></div>
+            <details id="howSplit" class="how"><summary>How we split it by pay</summary>
+              <div class="hint" id="howText"></div>
+              <div class="sgrid" id="howGrid"></div>
+            </details>
+            <button type="button" class="linkbtn" id="splitSwap"></button>
+            <p class="evennote" id="evenNote" hidden></p>
+          </div>
         </div>
       </div>
-      <div class="sgrid" id="splitGrid"></div>
-      <div class="hint" id="splitShared"></div>
     </div>
 
-    <details class="fix">
-      <summary id="fixSummary">Want to fix it?</summary>
-      <div class="amt" id="actAmt"></div>
-      <div id="actText"></div>
-      <small id="actSmall"></small>
-    </details>
-    <details>
-      <summary>Show me the math</summary>
-      <div class="calc" id="rows"></div>
-    </details>
+    <div class="fixbox" id="fixBox">
+      <button type="button" class="primarybtn" id="fixBtn" aria-expanded="false" aria-controls="fixPanel">Fix it</button>
+      <div class="fix" id="fixPanel" hidden>
+        <div class="amt" id="actAmt"></div>
+        <div id="actText"></div>
+        <small id="actSmall"></small>
+      </div>
+    </div>
 
     <div class="nav">
       <button type="button" class="next only-s1" id="toStage2">Next: see your full picture ▸</button>
