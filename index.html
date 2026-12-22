@@ -182,6 +182,53 @@ summary{cursor:pointer;font-weight:500;min-height:32px}
 .calc .mrow.static .more{display:none}
 .calc .mrow.mrate{border-bottom:0}
 .calc .mrow.mrate>summary,.calc .mrow.mrate .more{padding-left:14px}
+/* ---- paycheck-first layouts: ?layout=stack and ?layout=side ---- */
+body:not([data-layout=stack]):not([data-layout=side]) .only-new{display:none!important}
+:is(body[data-layout=stack],body[data-layout=side]) :is(#toStage1,#toStage2,#sampleNote){display:none!important}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.prog{display:grid;gap:8px}
+.pbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.pbar i{display:block;height:100%;background:var(--ink);border-radius:3px;transition:width .5s ease}
+.pline{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;font-size:14px}
+.pline b{font-weight:600}.pline span{color:var(--mute)}
+.pchips{display:flex;flex-wrap:wrap;gap:6px}
+.pchip{display:inline-flex;gap:5px;align-items:center;font-size:13px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;color:var(--mute)}
+.pchip svg{width:13px;height:13px}
+.pchip.on{color:var(--ok);border-color:currentColor}
+.pchip.new path,.folded .hck path{stroke-dasharray:24;stroke-dashoffset:24;animation:draw .5s .15s ease-out forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.build{display:grid;gap:10px}
+.ghost{font-size:clamp(26px,4vw,38px);font-weight:600;line-height:1.12;letter-spacing:-.015em;filter:blur(9px);opacity:.55;user-select:none;pointer-events:none}
+.fact{border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--field);animation:factin .4s ease}
+.fact b{font-weight:600}.fact small{display:block;color:var(--mute);font-size:13px}
+@keyframes factin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.answer.building :is(#headline,#why,#compare,.layB,#fixBox,#moreBtn,#morePanel){display:none!important}
+.answer:not(.building) #build{display:none}
+.nothing{margin:2px 0 12px}
+.nobtn{margin-top:12px;min-height:36px;font-size:14px}
+#kidsGrid[hidden]{display:none}
+.deps .seg{margin:6px 0}
+.cardbody{display:grid;grid-template-rows:1fr;transition:grid-template-rows .35s ease}
+.cardinner{overflow:hidden;min-height:0}
+.folded .cardbody{grid-template-rows:0fr}
+.folded .cardinner{visibility:hidden;transition:visibility 0s .35s}
+#payH{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0}
+#payH small{display:none;font-weight:400;color:var(--mute);font-size:14px}
+.folded #payH small{display:inline}
+.hck{display:none;width:26px;height:26px;border-radius:50%;background:light-dark(#dff3e8,#17291f);color:var(--ok);align-items:center;justify-content:center}
+.hck svg{width:15px;height:15px}
+.folded .hck{display:flex}
+.editbtn{display:none;margin-left:auto;font:inherit;font-size:14px;background:none;border:0;text-decoration:underline;color:var(--ink);cursor:pointer;min-height:0;padding:0 28px 0 0}
+.folded .editbtn{display:inline-block}
+.foldrow{margin-top:14px}
+.foldrow[hidden]{display:none}
+@media(min-width:960px){
+  body[data-layout=side] .wrap{max-width:1120px}
+  body[data-layout=side] main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+  body[data-layout=side] main>.answer{grid-column:2;grid-row:1/span 4;position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}
+  body[data-layout=side] main>#payCard{grid-column:1;grid-row:1}
+  body[data-layout=side] main>#stage2{grid-column:1;grid-row:2}
+}
 @media(max-width:600px){.calc4 .mrow>summary,.calc4 .crow{font-size:13px;gap:4px 6px}}
 /* income outside your paycheck */
 .xout{margin-top:18px;border-top:1px solid var(--line);padding-top:16px;display:grid;gap:10px}
@@ -246,6 +293,8 @@ footer ul{margin:6px 0 12px;padding-left:20px}
   <!-- The answer -->
   <section class="card answer only-run" aria-live="polite">
     <div class="label" id="answerLabel"></div>
+    <div class="prog only-new" id="prog"></div>
+    <div class="build only-new" id="build"></div>
     <div class="big" id="headline">—</div>
     <p class="why" id="why"></p>
     <div class="compare only-s2" id="compare"></div>
@@ -294,8 +343,8 @@ footer ul{margin:6px 0 12px;padding-left:20px}
   </section>
 
   <!-- Stage 1: your paycheck -->
-  <section class="card only-run">
-    <h2>Your paycheck</h2>
+  <section class="card only-run" id="payCard">
+    <h2 id="payH"><span id="payTitle">Your paycheck</span></h2>
     <div class="only-paystub">
       <label class="drop soon" id="drop" aria-disabled="true">
         <input type="file" id="file" accept="application/pdf,.pdf,image/png,image/jpeg" disabled>
@@ -304,6 +353,7 @@ footer ul{margin:6px 0 12px;padding-left:20px}
       <p class="status" id="readStatus"></p>
     </div>
 
+    <button type="button" class="linkbtn only-new" id="seeExample">See an example</button>
     <div class="grid" style="align-items:end">
       <div><label for="payDate">Pay date <span class="tag" data-f="payDate"></span><br><span class="hint">The day you were paid, not the end of the pay period. Shown as Pay Date or Check Date on your paystub.</span></label><input id="payDate" type="date"></div>
       <div><label for="freq">How often you're paid <span class="tag" data-f="freq"></span></label>
@@ -355,9 +405,10 @@ footer ul{margin:6px 0 12px;padding-left:20px}
       </details>
     </div>
 
-    <div class="deps">
+    <div class="deps" id="deps">
       <div class="q">Do you have kids or support anyone else?</div>
-      <div class="grid">
+      <div class="seg big-seg only-new" role="group" aria-label="Kids or others you support"><button type="button" id="kidsNone">No</button><button type="button" id="kidsYes">Yes</button></div>
+      <div class="grid" id="kidsGrid">
         <div><label for="kids">Kids under 17<br><span class="hint">Each one lowers your tax with the child tax credit</span></label><input id="kids" inputmode="numeric" value="0"></div>
         <div><label for="otherDeps">Other dependents<br><span class="hint">Like a parent you support or a child 17 or older</span></label><input id="otherDeps" inputmode="numeric" value="0"></div>
       </div>
@@ -385,14 +436,19 @@ footer ul{margin:6px 0 12px;padding-left:20px}
         <div class="sidehint"><span class="hint" id="spouseChecksHint"></span></div>
       </div>
     </div>
+    <div class="foldrow only-new" hidden><button class="ghostbtn" id="foldPay" type="button">Looks right</button></div>
   </section>
 
   <!-- Stage 2: the rest of your money -->
   <section class="card only-s2" id="stage2">
     <h2>Does any of this apply to you?</h2>
     <p class="hint" style="font-size:15px">Open anything that fits and add it. Skip the rest.</p>
+    <div class="only-new nothing"><button type="button" class="ghostbtn" id="nothingElse">Nothing here applies to me</button></div>
+    <details class="ask only-new" id="askKids">
+      <summary><span>I have kids or support someone</span><span class="badge" id="b-kids">Not added</span></summary>
+    </details>
 
-    <details class="ask">
+    <details class="ask" id="askBonus">
       <summary><span>I got or expect a bonus or stock from work</span><span class="badge" id="b-bonus">Not added</span></summary>
       <div class="grid">
         <input id="oneOff" type="hidden" value="0">
@@ -400,6 +456,7 @@ footer ul{margin:6px 0 12px;padding-left:20px}
       </div>
       <p class="meta" id="bonusSeen" style="margin-top:10px"></p>
       <div class="compare" id="bonusCheck" style="margin-top:10px"></div>
+      <button type="button" class="ghostbtn only-new nobtn" data-no="bonus">This doesn't apply to me</button>
     </details>
 
     <details class="ask" id="xDetails">
@@ -420,22 +477,25 @@ footer ul{margin:6px 0 12px;padding-left:20px}
         </div>
       </details>
       <div class="xout" id="xout" aria-live="polite"></div>
+      <button type="button" class="ghostbtn only-new nobtn" data-no="xinc">This doesn't apply to me</button>
     </details>
 
-    <details class="ask">
+    <details class="ask" id="askDed">
       <summary><span>I have big deductions, like mortgage interest or donations</span><span class="badge" id="b-deductions">Not added</span></summary>
       <div class="grid">
         <div class="full"><label for="itemized">Mortgage interest, donations, and state and local taxes, added up<br><span class="hint" id="dedHint"></span></label><input id="itemized" inputmode="decimal" value="0"></div>
       </div>
+      <button type="button" class="ghostbtn only-new nobtn" data-no="ded">This doesn't apply to me</button>
     </details>
 
-    <details class="ask">
+    <details class="ask" id="askPen">
       <summary><span>I want to avoid an underpayment penalty</span><span class="badge" id="b-penalty">Not added</span></summary>
       <div class="grid">
         <div><label for="priorTax">Your total tax last year<br><span class="hint">From last year's tax return, line 24</span></label><input id="priorTax" inputmode="decimal" value="0"></div>
         <div><label for="priorAgi">Your total income last year<br><span class="hint">Same return, line 11</span></label><input id="priorAgi" inputmode="decimal" value="0"></div>
       </div>
       <p class="hint" id="penaltyNote" style="margin-top:10px;font-size:15px"></p>
+      <button type="button" class="ghostbtn only-new nobtn" data-no="pen">This doesn't apply to me</button>
     </details>
   </section>
 

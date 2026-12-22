@@ -1,5 +1,9 @@
 {
   const $ = id => document.getElementById(id);
+  // ?layout=stack and ?layout=side are the paycheck-first build. Anything else is today's page.
+  const LAYOUT = new URLSearchParams(location.search).get('layout');
+  const NEW = LAYOUT === 'stack' || LAYOUT === 'side';
+  document.body.dataset.layout = NEW ? LAYOUT : 'current';
   const num = id => { const v = parseFloat(String($(id).value).replace(/[^\d.\-]/g, '')); return isNaN(v) ? 0 : v; };
   const usd = (n, cents) => (n < 0 ? '-' : '') + '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 });
   const fmtMoney = n => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -17,6 +21,8 @@
   // ---------- state ----------
   // "Set" flags mean the person chose a value, so we stop filling it in for them.
   let leftManual = false, payDateSet = false, freqSet = false, spouseDateSet = false, spouseFreqSet = false, spouseChecksManual = false;
+  let fileSet = !NEW, kidsSet = NEW ? '' : 'yes', prevDone = null;
+  const askState = {}; // 'no' once someone says an extra doesn't apply to them
   const openCalc = new Set();
   const OTHER_INCOME = [['incInterest', 'Interest from a bank'], ['incDividends', 'Dividends'], ['incSideWork', 'Side work or freelance'], ['incGains', 'Profit from selling stock or crypto'], ['incRent', 'Rent you collect'], ['incOther', 'Other income']];
   const otherIncomeTotal = () => OTHER_INCOME.reduce((t, [id]) => t + num(id), 0);
@@ -110,7 +116,7 @@
     const paychecks = Tax.project(base); // Stage 1: your job (and your spouse's) only
     const everything = Tax.project({ ...base, ...extras }); // Stage 2: the full picture
     const without = keys => everything.gap - Tax.project({ ...base, ...extras, ...Object.fromEntries(keys.map(k => [k, 0])) }).gap;
-    const effects = { bonus: without(['futureBonus']), deductions: without(['itemized']) };
+    const effects = { bonus: without(['futureBonus']), deductions: without(['itemized']), kids: without(['kids', 'otherDeps']) };
     // Income outside the paycheck is its own question. It stacks on top of the same year the paycheck answer uses.
     const stacked = stage() === '2' ? { ...base, ...extras } : base;
     const xTotal = otherIncomeTotal();
@@ -131,6 +137,7 @@
     renderBonus(bonus, seen, pd);
     gutCheck(pd, left);
     render(paychecks, everything, sp, effects, xinc);
+    if (NEW) renderNew(paychecks);
     saveInputs();
   }
 
@@ -441,9 +448,9 @@
 
     // How you file
     const st = $('status').value;
-    $('fileSolo').setAttribute('aria-pressed', String(st === 'single'));
-    $('fileJoint').setAttribute('aria-pressed', String(st === 'mfj'));
-    $('fileOther').textContent = FILING_WORDS[st] ? `Filing as ${FILING_WORDS[st]}.` : '';
+    $('fileSolo').setAttribute('aria-pressed', String(fileSet && st === 'single'));
+    $('fileJoint').setAttribute('aria-pressed', String(fileSet && st === 'mfj'));
+    $('fileOther').textContent = fileSet && FILING_WORDS[st] ? `Filing as ${FILING_WORDS[st]}.` : '';
     for (const el of document.querySelectorAll('.spouse')) el.style.display = together ? '' : 'none';
 
     // Paychecks left
@@ -465,9 +472,16 @@
     $('b-moreinc').textContent = otherSrc > 0 ? `${usd(otherSrc)} added` : 'Not added';
     $('b-moreinc').classList.toggle('on', otherSrc > 0);
     badge('b-deductions', effects.deductions, num('itemized'));
+    if (NEW) {
+      badge('b-kids', effects.kids, num('kids') + num('otherDeps'));
+      if (kidsSet === 'none') { $('b-kids').textContent = "Doesn't apply"; $('b-kids').classList.add('on'); }
+    }
     const prior = num('priorTax') > 0;
     $('b-penalty').textContent = prior ? (everything.safe ? 'No penalty' : 'Penalty possible') : 'Not added';
     $('b-penalty').classList.toggle('on', prior);
+    if (NEW) for (const [k, id, has] of [['bonus', 'b-bonus', num('futureBonus') > 0], ['xinc', 'b-xinc', xinc.total > 0], ['ded', 'b-deductions', num('itemized') > 0], ['pen', 'b-penalty', prior]]) {
+      if (askState[k] === 'no' && !has) { $(id).textContent = "Doesn't apply"; $(id).classList.add('on'); }
+    }
     $('penaltyNote').textContent = !prior ? 'Add last year\'s numbers to check.'
       : everything.safe ? 'Enough is coming out of your paychecks to avoid a penalty, even if you owe a little.'
       : late ? `To avoid a penalty, pay the IRS about ${usd(Math.ceil(Math.max(0, everything.safeTarget - everything.withheld)))} as a quarterly estimated tax payment by January 15.`
@@ -515,6 +529,8 @@
     hideSample();
     if (el.id === 'left') leftManual = el.value.trim() !== '';
     if (el.id === 'payDate') payDateSet = el.value !== '';
+    if (el.id === 'status') fileSet = true;
+    if ((el.id === 'kids' || el.id === 'otherDeps') && NEW && num('kids') + num('otherDeps') > 0) kidsSet = 'yes';
     if (el.id === 'freq') freqSet = true;
     if (el.id === 'spouseDate') spouseDateSet = true;
     if (el.id === 'spouseFreq') spouseFreqSet = true;
@@ -730,7 +746,7 @@
   });
 
   // ---------- remember inputs in this browser ----------
-  const STORE = 'willIOwe.inputs.v1';
+  const STORE = NEW ? 'willIOwe.inputs.v2' : 'willIOwe.inputs.v1';
   const fields = () => [...document.querySelectorAll('input:not([type=file]):not(#hideWords),select')].filter(el => el.id);
   const flagged = { payDate: () => payDateSet, freq: () => freqSet, left: () => leftManual, spouseDate: () => spouseDateSet, spouseFreq: () => spouseFreqSet, spouseChecks: () => spouseChecksManual };
   function saveInputs() {
@@ -740,6 +756,7 @@
         if (flagged[el.id] && !flagged[el.id]()) continue; // still filled in for them
         o[el.id] = el.value;
       }
+      if (NEW) o._p = JSON.stringify({ fileSet, kidsSet, askState });
       localStorage.setItem(STORE, JSON.stringify(o));
     } catch (e) { /* storage blocked: the page still works */ }
   }
@@ -749,6 +766,10 @@
       if (!o) return;
       for (const [id, v] of Object.entries(o)) { const el = $(id); if (el && typeof v === 'string') el.value = v; }
       payDateSet = 'payDate' in o; freqSet = 'freq' in o; leftManual = 'left' in o;
+      if (NEW) {
+        if (o._p) { const q = JSON.parse(o._p); fileSet = !!q.fileSet; kidsSet = q.kidsSet || ''; Object.assign(askState, q.askState || {}); }
+        else { fileSet = true; kidsSet = num('kids') + num('otherDeps') > 0 ? 'yes' : 'none'; }
+      }
       spouseDateSet = 'spouseDate' in o; spouseFreqSet = 'spouseFreq' in o; spouseChecksManual = 'spouseChecks' in o;
       // Saved by an older version, before the start step existed: go straight to the answer.
       if (!o.stage || o.stage === 'start') { if (!o.stage) { $('stage').value = '1'; $('source').value = 'manual'; } }
@@ -761,11 +782,11 @@
   const begin = st => { if (!$('source').value) setSource('paystub'); setStage(st); compute(); window.scrollTo({ top: 0 }); };
   on('startQuick', () => begin('1'));
   on('startFull', () => begin('2'));
-  on('toStage2', () => { setStage('2'); compute(); $('stage2').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-  on('toStage1', () => { setStage('1'); compute(); });
-  on('startOver', () => { setStage('start'); setSource(''); compute(); window.scrollTo({ top: 0 }); });
-  on('fileSolo', () => { $('status').value = 'single'; hideSample(); compute(); });
-  on('fileJoint', () => { $('status').value = 'mfj'; hideSample(); compute(); });
+  if (!NEW) on('toStage2', () => { setStage('2'); compute(); $('stage2').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  if (!NEW) on('toStage1', () => { setStage('1'); compute(); });
+  if (!NEW) on('startOver', () => { setStage('start'); setSource(''); compute(); window.scrollTo({ top: 0 }); });
+  on('fileSolo', () => { $('status').value = 'single'; fileSet = true; hideSample(); compute(); });
+  on('fileJoint', () => { $('status').value = 'mfj'; fileSet = true; hideSample(); compute(); });
   document.querySelectorAll('[data-split]').forEach(b => b.addEventListener('click', () => { $('splitMode').value = b.dataset.split; compute(); }));
   // Show me the math: one button opens the panel; Together is the default view.
   const toggle = (btn, panel) => { const open = $(panel).hidden; $(panel).hidden = !open; $(btn).setAttribute('aria-expanded', String(open)); };
@@ -799,12 +820,91 @@
   const clearHl = () => { for (const id of ['payDate', 'freq']) $(id).classList.remove('hl'); };
   for (const id of ['payDate', 'freq']) $(id).addEventListener('change', clearHl);
   $('payDate').value = isoLocal(new Date());
+  if (NEW) {
+    // The key fields start empty; the sample numbers show as light placeholders instead.
+    for (const id of ['grossCur', 'grossYtd', 'curFit', 'ytdFit', 'spouseGross', 'spouseFitCur']) { const el = $(id); el.placeholder = id === 'spouseGross' ? '2,000.00' : id === 'spouseFitCur' ? '100.00' : el.defaultValue; el.value = ''; }
+    $('askKids').appendChild($('deps'));
+    $('deps').querySelector('.q').textContent = 'Kids or others you support';
+    $('stage').value = '2'; $('source').value = 'paystub';
+    // Fold the paycheck card: everything under the heading goes in a collapsible body.
+    const pc = $('payCard'), h = $('payH'), body = document.createElement('div'), inner = document.createElement('div');
+    body.className = 'cardbody'; inner.className = 'cardinner';
+    while (h.nextSibling) inner.appendChild(h.nextSibling);
+    body.appendChild(inner); pc.appendChild(body);
+    h.innerHTML = '<span class="hck"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3.2L13 4.8"/></svg></span><span id="payTitle">Your paycheck</span><small id="paySum"></small><button type="button" class="editbtn" id="editPay">Edit</button>';
+    $('startOver') && ($('startOver').hidden = true);
+  }
   restoreInputs();
+  if (NEW) { $('stage').value = '2'; $('source').value = 'paystub'; }
   setStage($('stage').value || 'start');
   setSource($('source').value);
   if (num('incSideWork') + num('incRent') + num('incOther') > 0) $('moreInc').open = true;
   if (num('incInterest') + num('incDividends') + num('incGains') > 0 || $('moreInc').open) $('xDetails').open = true;
   compute();
+
+  // ---------- paycheck-first build (?layout=stack and ?layout=side) ----------
+  function progress() {
+    const filled = ['grossCur', 'grossYtd', 'curFit', 'ytdFit'].filter(id => num(id) > 0).length + (payDateSet ? 1 : 0);
+    const pay = 30 * filled / 5;
+    const joint = $('status').value === 'mfj';
+    const file = !fileSet ? 0 : joint ? 8 + (num('spouseGross') > 0 ? 6 : 0) + (num('spouseFitCur') > 0 ? 6 : 0) : 20;
+    const kids = kidsSet === 'none' || (kidsSet === 'yes' && num('kids') + num('otherDeps') > 0) ? 20 : 0;
+    const asks = [['bonus', num('futureBonus') > 0], ['xinc', otherIncomeTotal() > 0], ['ded', num('itemized') > 0], ['pen', num('priorTax') > 0]].map(([k, has]) => has || askState[k] === 'no');
+    const extras = 5 * asks.slice(0, 3).filter(Boolean).length;
+    const fin = asks.every(Boolean) ? 15 : 0;
+    return { filled, pay, file, kids, extras, fin, joint, asks, payDone: filled === 5, fileDone: file === 20, kidsDone: kids === 20, ready: pay + file + kids >= 70, total: Math.round(pay + file + kids + extras + fin) };
+  }
+  const CHECK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3.2L13 4.8"/></svg>';
+  function renderNew(paychecks) {
+    const P = progress();
+    const done = { pay: P.payDone, file: P.fileDone, kids: P.kidsDone, more: P.asks.every(Boolean) };
+    const chip = (k, label) => `<span class="pchip${done[k] ? ' on' : ''}${done[k] && prevDone && !prevDone[k] ? ' new' : ''}">${done[k] ? CHECK : ''}${label}</span>`;
+    const nAsks = P.asks.filter(Boolean).length;
+    const next = !P.payDone ? (P.filled === 0 ? 'Next: your paycheck' : `Next: finish your paycheck (${5 - P.filled} left)`)
+      : !fileSet ? 'Next: how you file' : P.joint && !P.fileDone ? "Next: your spouse's paycheck" : !P.kidsDone ? 'Next: kids or others you support' : '';
+    const line = P.ready ? (P.total >= 100 ? 'All set.' : `${P.total}% of the way there. Add anything else that applies to finish.`) : next;
+    $('prog').innerHTML = `<div class="pline"><b>${P.total}% of the way there</b><span>${P.ready ? (P.total >= 100 ? 'All set.' : 'Add anything else that applies to finish.') : next}</span></div><div class="pbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${P.total}"><i style="width:${P.total}%"></i></div><div class="pchips">${chip('pay', 'Your paycheck')}${chip('file', 'How you file')}${chip('kids', 'Kids')}${chip('more', `Anything else (${nAsks} of 4)`)}</div>`;
+    prevDone = done;
+    $('answerLabel').setAttribute('data-pct', P.total);
+    const ans = document.querySelector('.answer');
+    ans.classList.toggle('building', !P.ready);
+    if (!P.ready) $('answerLabel').textContent = 'Your answer';
+    if (!P.ready) {
+      const facts = [];
+      if (num('grossCur') > 0 && num('curFit') > 0) facts.push(`<div class="fact"><b>${Math.round(num('curFit') / num('grossCur') * 100)}% of this paycheck goes to federal tax</b><small>${usd(num('curFit'), true)} withheld on ${usd(num('grossCur'), true)} gross</small></div>`);
+      if (num('ytdFit') > 0) { const l = parseInt($('left').value, 10) || 0; facts.push(`<div class="fact"><b>${usd(num('ytdFit'))} is already taken out this year</b>${l > 0 && num('curFit') > 0 ? `<small>${plural(l, 'paycheck')} left at the same amount</small>` : ''}</div>`); }
+      if (P.payDone && P.fileDone) facts.push(`<div class="fact"><b>What gets taxed: ${usd(round10(paychecks.taxable))}</b><small>Your income minus the amount everyone gets to subtract.</small></div>`);
+      $('build').innerHTML = `<div class="ghost" aria-hidden="true">You'll likely owe about $8,888 in April</div><span class="sr-only">Your answer is locked until you add your paycheck, how you file, and kids.</span>${facts.join('')}`;
+    }
+    // The paycheck card: offer to fold once the paycheck and filing are in.
+    const pc = $('payCard');
+    $('payTitle').textContent = P.joint && fileSet ? 'Your paychecks' : 'Your paycheck';
+    const st = $('status').value;
+    $('paySum').textContent = !fileSet ? '' : st === 'mfj' ? 'Filing with your spouse' : st === 'single' ? 'Filing on your own' : `Filing as ${FILING_WORDS[st]}`;
+    const canFold = P.payDone && P.fileDone;
+    pc.querySelector('.foldrow').hidden = !canFold || pc.classList.contains('folded');
+    if (!canFold) pc.classList.remove('folded');
+    $('seeExample').hidden = P.filled > 0 && pc.classList.contains('folded');
+    $('nothingElse').hidden = P.asks.every(Boolean);
+    const sel = (id, on) => { $(id).setAttribute('aria-pressed', String(on)); };
+    sel('kidsNone', kidsSet === 'none'); sel('kidsYes', kidsSet === 'yes');
+    $('kidsGrid').hidden = kidsSet !== 'yes';
+  }
+  if (NEW) {
+    on('foldPay', () => { $('payCard').classList.add('folded'); compute(); });
+    on('editPay', () => { $('payCard').classList.remove('folded'); compute(); });
+    on('seeExample', () => {
+      for (const [id, v] of [['grossCur', '5,000.00'], ['grossYtd', '130,000.00'], ['curFit', '600.00'], ['ytdFit', '15,600.00']]) $(id).value = v;
+      $('payDate').value = isoLocal(new Date()); payDateSet = true;
+      compute();
+    });
+    on('kidsNone', () => { kidsSet = 'none'; $('kids').value = '0'; $('otherDeps').value = '0'; $('askKids').open = false; compute(); });
+    on('kidsYes', () => { kidsSet = 'yes'; compute(); $('kids').focus(); });
+    const NO = { bonus: ['askBonus', ['futureBonus', 'oneOff']], xinc: ['xDetails', OTHER_INCOME.map(x => x[0])], ded: ['askDed', ['itemized']], pen: ['askPen', ['priorTax', 'priorAgi']] };
+    const answerNo = k => { askState[k] = 'no'; for (const id of NO[k][1]) $(id).value = '0'; $(NO[k][0]).open = false; };
+    document.querySelectorAll('[data-no]').forEach(b => b.addEventListener('click', () => { answerNo(b.dataset.no); compute(); }));
+    on('nothingElse', () => { for (const k of Object.keys(NO)) if (!(askState[k] === 'no')) { const has = NO[k][1].some(id => num(id) > 0); if (!has) answerNo(k); } compute(); });
+  }
 
   // ---------- collapsible cards ----------
   // Each card has a caret. Collapsed, it shrinks to one line with the key point (the answer card keeps its headline).
