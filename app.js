@@ -154,7 +154,7 @@
   const steps = (A, B, C, last, head) => (head || '') +
     blk('g', 'What gets taxed', 'Taxable income', 'Your income, minus what you get to subtract before tax.', A) +
     blk('a', 'What that costs', 'Total tax', 'Your tax bill.', B) +
-    blk('b', 'What you\'ve already paid', last, 'Your total tax, minus what your paychecks already covered.', C);
+    blk('b', 'Where that leaves you', last, 'Your tax bill compared with what your paychecks will have paid by year end.', C);
   // Who contributes what: already counted (on your paystubs) versus still coming (our estimate), one row per person.
   function buildup(people, caption, fullTotal, more) {
     const d = v => Math.round(v);
