@@ -380,14 +380,22 @@
     $('compare').style.display = $('compare').textContent ? '' : 'none';
 
     // Want to fix it?
+    // From October on there are too few paychecks left to fix a bill that way. A quarterly payment to the IRS is the realistic fix.
+    const pdate = $('payDate').value ? localDate($('payDate').value) : new Date();
+    const late = pdate.getMonth() >= 9;
     let a = '', text, small = '';
-    if (r.left === 0) {
+    if (owe && late) {
+      a = `Pay about ${usd(amt)} by the end of the year`;
+      text = `It's late in the year to change your paychecks. Make a quarterly estimated tax payment to the IRS for about ${usd(amt)} instead, and you'll break even.`;
+      small = `Pay online at IRS Direct Pay (irs.gov/payments) and choose "Estimated Tax" for tax year ${r.year}. The deadline for the last quarterly payment is January 15. ` +
+        (r.safe ? 'Even if you don\'t, you likely won\'t get a penalty, just the bill in April.' : 'Paying by then can lower a penalty.');
+    } else if (r.left === 0) {
       text = owe ? `There are no paychecks left this year to fix it. Set aside about ${usd(amt)} for April.` : 'There are no paychecks left this year, so there\'s nothing to change.';
     } else if (owe) {
       const pc = Math.ceil(r.perCheck);
       a = `+${usd(pc)} per paycheck`;
-      text = `Have about ${usd(pc)} more taken out of each paycheck and you'll break even.`;
-      small = `On your W-4, the form you gave your employer, add ${usd(pc)} to step 4(c), "Extra withholding". ` +
+      text = `Fill out a new W-4 so about ${usd(pc)} more is taken out of each paycheck, and you'll break even.`;
+      small = `Give your employer a new W-4, the form you filled out when you started. Add ${usd(pc)} to step 4(c), "Extra withholding". ` +
         (r.safe ? 'Even if you don\'t, you likely won\'t get a penalty, just the bill.' : `To just avoid a penalty, about ${usd(Math.ceil(r.perCheckSafe))} more per paycheck is enough.`);
     } else if (back) {
       const pc = Math.floor(-r.perCheck);
@@ -464,6 +472,7 @@
     $('b-penalty').classList.toggle('on', prior);
     $('penaltyNote').textContent = !prior ? 'Add last year\'s numbers to check.'
       : everything.safe ? 'Enough is coming out of your paychecks to avoid a penalty, even if you owe a little.'
+      : late ? `To avoid a penalty, pay the IRS about ${usd(Math.ceil(Math.max(0, everything.safeTarget - everything.withheld)))} as a quarterly estimated tax payment by January 15.`
       : everything.left > 0 ? `To avoid a penalty, have about ${usd(Math.ceil(everything.perCheckSafe))} more taken out of each paycheck.`
       : 'There are no paychecks left. Paying the IRS by January 15 can still lower a penalty.';
     $('dedHint').textContent = `Only helps if the total is more than ${usd(Tax.YEARS[everything.year].std[everything.status])}, the amount everyone gets tax free.`;
