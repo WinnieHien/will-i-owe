@@ -691,4 +691,41 @@
   if (num('incSideWork') + num('incRent') + num('incOther') > 0) $('moreInc').open = true;
   if (num('incInterest') + num('incDividends') + num('incGains') > 0 || $('moreInc').open) $('xDetails').open = true;
   compute();
+
+  // ---------- test helper, not part of the product ----------
+  // Add ?test to the URL to turn on collapsible cards. Which cards are collapsed is remembered in this browser.
+  // ?test=0 turns it off.
+  {
+    const FLAG = 'willIOwe.test', COLL = 'willIOwe.collapsed';
+    const q = new URLSearchParams(location.search).get('test');
+    try { if (q === '' || q === '1') localStorage.setItem(FLAG, '1'); else if (q === '0') { localStorage.removeItem(FLAG); localStorage.removeItem(COLL); } } catch (e) { /* storage blocked */ }
+    let enabled = false;
+    try { enabled = !!localStorage.getItem(FLAG); } catch (e) { /* storage blocked */ }
+    if (enabled) {
+      let saved = [];
+      try { saved = JSON.parse(localStorage.getItem(COLL) || '[]'); } catch (e) { /* ignore */ }
+      const cards = [...document.querySelectorAll('main > .card')].map(card => {
+        const title = card.id === 'stage2' || card.querySelector('h2') ? card.querySelector('h2').textContent : 'Your answer';
+        const key = card.id || title;
+        const bar = document.createElement('button');
+        bar.type = 'button'; bar.className = 'tbar' + (card.querySelector('h2') ? ' dup' : ''); bar.textContent = title; bar.setAttribute('aria-label', title);
+        card.prepend(bar);
+        const set = (collapsed, persist) => {
+          card.classList.toggle('tcollapsed', collapsed); bar.setAttribute('aria-expanded', String(!collapsed));
+          if (persist) save();
+        };
+        bar.addEventListener('click', () => set(!card.classList.contains('tcollapsed'), true));
+        return { card, key, set };
+      });
+      const save = () => { try { localStorage.setItem(COLL, JSON.stringify(cards.filter(c => c.card.classList.contains('tcollapsed')).map(c => c.key))); } catch (e) { /* ignore */ } };
+      for (const c of cards) c.set(saved.includes(c.key), false);
+      const tools = document.createElement('div');
+      tools.className = 'ttools wrap';
+      tools.innerHTML = '<span>Test mode</span><button type="button" id="tCollapse">Collapse all</button><button type="button" id="tExpand">Expand all</button><button type="button" id="tOff">Turn off</button>';
+      document.querySelector('main').before(tools);
+      $('tCollapse').addEventListener('click', () => { cards.forEach(c => c.set(true)); save(); });
+      $('tExpand').addEventListener('click', () => { cards.forEach(c => c.set(false)); save(); });
+      $('tOff').addEventListener('click', () => { try { localStorage.removeItem(FLAG); localStorage.removeItem(COLL); } catch (e) { /* ignore */ } location.href = location.pathname; });
+    }
+  }
 }

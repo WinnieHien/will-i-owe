@@ -137,6 +137,15 @@ summary{cursor:pointer;font-weight:500;min-height:32px}
 .xsched span{color:var(--mute)}
 .xsched b{font-weight:600;text-align:right}
 .xout p{margin:0}
+/* test helper (off unless ?test is in the URL): collapsible cards */
+.ttools{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:13px;color:var(--mute);padding:8px 0 0}
+.ttools button{font:inherit;font-size:13px;min-height:0;padding:2px 10px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.tbar{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;padding:0 0 12px;font:inherit;font-size:13px;font-weight:500;color:var(--mute);cursor:pointer;min-height:0;text-align:left}
+.tbar::before{content:"\25BE";display:inline-block;transition:transform .15s}
+.tbar.dup{font-size:0}.tbar.dup::before{font-size:13px}
+.tcollapsed .tbar{padding:0}.tcollapsed .tbar.dup{font-size:13px}
+.tcollapsed .tbar::before{transform:rotate(-90deg)}
+.tcollapsed>:not(.tbar){display:none!important}
 /* blacked-out copy */
 .rtop{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
