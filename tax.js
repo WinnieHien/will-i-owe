@@ -104,7 +104,7 @@
 
   /**
    * in: { year, status, freq, payDate, left (optional override),
-   *       ytdWages, ytdFit, curWages, curFit, oneOff (bonus on this check),
+   *       ytdWages, ytdFit, curWages, curFit, oneOff (bonus on this check), oneOffRate (optional, share withheld on it),
    *       futureBonus, kids, otherDeps, otherIncome, itemized,
    *       spouseWages, spouseFit, priorTax, priorAgi }
    * All money values are federal-taxable wages / federal income tax withheld.
@@ -119,7 +119,8 @@
 
     // A bonus on this check would inflate every future check, so take it out of the run rate.
     const regWages = Math.max(0, p.curWages - p.oneOff);
-    const regFit = Math.max(0, p.curFit - p.oneOff * SUPPLEMENTAL_RATE);
+    const oneOffRate = p.oneOffRate != null ? p.oneOffRate : SUPPLEMENTAL_RATE; // what we saw taken out of it, if known
+    const regFit = Math.max(0, p.curFit - p.oneOff * oneOffRate);
 
     const wages = p.ytdWages + regWages * left + p.futureBonus;
     const withheldYou = p.ytdFit + regFit * left + p.futureBonus * SUPPLEMENTAL_RATE;

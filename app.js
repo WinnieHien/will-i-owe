@@ -92,6 +92,17 @@
       curWages: Math.max(0, num('grossCur') - num('pretaxCur')), curFit: num('curFit'),
       kids: num('kids'), otherDeps: num('otherDeps'), oneOff: num('oneOff'), spouseWages: sp.wages, spouseFit: sp.fit,
     };
+    // A bonus already on the paystub: estimate what was taken out of it by comparing this check to the earlier ones.
+    let seen = null;
+    if (num('oneOff') > 0 && $('oneOff').classList.contains('from')) {
+      const prior = Tax.paychecksInYear(pd, $('freq').value) - left - 1;
+      if (prior >= 1) {
+        const typical = Math.max(0, (num('ytdFit') - num('curFit')) / prior);
+        const r = (num('curFit') - typical) / num('oneOff');
+        if (r >= 0.05 && r <= 0.5) seen = Math.round(r * 100) / 100;
+      }
+    }
+    if (seen != null) base.oneOffRate = seen;
     const extras = {
       itemized: num('itemized'),
       futureBonus: num('futureBonus'), priorTax: num('priorTax'), priorAgi: num('priorAgi'),
@@ -111,6 +122,13 @@
       pay: Math.max(0, xWith.gap - Math.max(0, xWithout.gap)), // still owed because of it, after any paycheck surplus; the paycheck's own shortfall stays in the paycheck answer
       min: Math.max(0, need(xWith) - need(xWithout)), safe: xWith.safe,
     };
+    // Is 22% enough for the bonus still coming? We know their top rate, so we can say.
+    let bonus = null;
+    if (num('futureBonus') > 0) {
+      const taxOn = Math.max(0, everything.tax - Tax.project({ ...base, ...extras, futureBonus: 0 }).tax);
+      bonus = { short: taxOn - num('futureBonus') * Tax.SUPPLEMENTAL_RATE, top: everything.marginal };
+    }
+    renderBonus(bonus, seen, pd);
     gutCheck(pd, left);
     render(paychecks, everything, sp, effects, xinc);
     saveInputs();
@@ -199,6 +217,19 @@
     out.push(row(label, full ? '' : outcome(gapY), full ? '' : outcome(gapS), usd(round10(Math.abs(r.gap))), 'tot'));
     out.push(row('Your top rate <small>Only your last dollars are taxed at this rate, not all of your pay.</small>', '', '', Math.round(r.marginal * 100) + '%'));
     return out.join('');
+  }
+
+  function renderBonus(b, seen, pd) {
+    $('bonusSeen').textContent = seen == null ? '' : `On your ${pd.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} paycheck, about ${Math.round(seen * 100)}% was taken out of your bonus.`;
+    const el = $('bonusCheck');
+    el.style.display = b ? '' : 'none';
+    if (!b) return;
+    const top = Math.round(b.top * 100), flat = Math.round(Tax.SUPPLEMENTAL_RATE * 100);
+    el.textContent = b.short >= 25
+      ? `${flat}% is a little low for this bonus. Your top rate is ${top}%, so about ${usd(round10(b.short))} of it would be left to pay in April. We'd suggest raising the percent taken out of your bonus to match your top rate, if your employer or stock plan lets you. If not, a bit extra on each paycheck works, and so does a quarterly payment later. Any of these is an easy fix.`
+      : b.short <= -25
+        ? `👍 ${flat}% is more than enough. Your top rate is ${top}%, so a little of this comes back to you as a refund.`
+        : `👍 ${flat}% is about right for this bonus. Your top rate is ${top}%.`;
   }
 
   // Income outside the paycheck, answered with estimated tax payments.
