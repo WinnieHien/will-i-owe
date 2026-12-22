@@ -129,6 +129,14 @@ summary{cursor:pointer;font-weight:500;min-height:32px}
 .calc4 .more .crow>span:first-child{padding-left:1.2em}
 .calc4 .neg{color:var(--ok);font-weight:600;white-space:nowrap}
 @media(max-width:600px){.calc4 .crow,.calc4 summary{font-size:13px;gap:4px 6px}.calc4 small{font-size:12px}}
+/* income outside your paycheck */
+.xout{margin-top:18px;border-top:1px solid var(--line);padding-top:16px;display:grid;gap:10px}
+.xbig{font-size:clamp(22px,3.4vw,30px);font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums}
+.xbig em{font-style:normal;color:var(--owe)}
+.xsched{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 20px;font-variant-numeric:tabular-nums;max-width:380px;padding:4px 0}
+.xsched span{color:var(--mute)}
+.xsched b{font-weight:600;text-align:right}
+.xout p{margin:0}
 /* blacked-out copy */
 .rtop{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
@@ -320,18 +328,6 @@ footer ul{margin:6px 0 12px;padding-left:20px}
     </details>
 
     <details class="ask">
-      <summary><span>I have money from a bank, investments, or side work</span><span class="badge" id="b-money">Not added</span></summary>
-      <p class="hint" style="margin-top:10px">Totals for the whole year. Nothing is taken out for taxes on these.</p>
-      <div class="grid">
-        <div><label for="incInterest">Interest from a bank<br><span class="hint">Savings or CDs</span></label><input id="incInterest" inputmode="decimal" value="0"></div>
-        <div><label for="incDividends">Dividends<br><span class="hint">From stocks or funds you own</span></label><input id="incDividends" inputmode="decimal" value="0"></div>
-        <div><label for="incSideWork">Side work or freelance<br><span class="hint">Gig or contract work</span></label><input id="incSideWork" inputmode="decimal" value="0"></div>
-        <div><label for="incGains">Profit from selling stock or crypto<br><span class="hint">What you sold for, minus what you paid</span></label><input id="incGains" inputmode="decimal" value="0"></div>
-        <div><label for="incOther">Anything else<br><span class="hint">Unemployment, rent you collect, and so on</span></label><input id="incOther" inputmode="decimal" value="0"></div>
-      </div>
-    </details>
-
-    <details class="ask">
       <summary><span>I have big deductions, like mortgage interest or donations</span><span class="badge" id="b-deductions">Not added</span></summary>
       <div class="grid">
         <div class="full"><label for="itemized">Mortgage interest, donations, and state and local taxes, added up<br><span class="hint" id="dedHint"></span></label><input id="itemized" inputmode="decimal" value="0"></div>
@@ -346,6 +342,21 @@ footer ul{margin:6px 0 12px;padding-left:20px}
       </div>
       <p class="hint" id="penaltyNote" style="margin-top:10px;font-size:15px"></p>
     </details>
+  </section>
+
+  <!-- Income outside your paycheck: its own question, answered with estimated tax payments -->
+  <section class="card only-run" id="extra">
+    <h2>Income outside your paycheck</h2>
+    <p class="hint" style="font-size:15px">Interest, dividends, side work and stock sales don't have tax taken out. You send it to the IRS yourself, usually four times a year. These are called estimated tax payments.</p>
+    <p class="hint" style="margin-top:10px">Totals for the whole year. This is separate from your paycheck answer above.</p>
+    <div class="grid">
+      <div><label for="incInterest">Interest from a bank<br><span class="hint">Savings or CDs</span></label><input id="incInterest" inputmode="decimal" value="0"></div>
+      <div><label for="incDividends">Dividends<br><span class="hint">From stocks or funds you own</span></label><input id="incDividends" inputmode="decimal" value="0"></div>
+      <div><label for="incSideWork">Side work or freelance<br><span class="hint">Gig or contract work</span></label><input id="incSideWork" inputmode="decimal" value="0"></div>
+      <div><label for="incGains">Profit from selling stock or crypto<br><span class="hint">What you sold for, minus what you paid</span></label><input id="incGains" inputmode="decimal" value="0"></div>
+      <div><label for="incOther">Anything else<br><span class="hint">Unemployment, rent you collect, and so on</span></label><input id="incOther" inputmode="decimal" value="0"></div>
+    </div>
+    <div class="xout" id="xout" aria-live="polite"></div>
   </section>
 
   <!-- Blacked-out copy, opened from the footer -->
@@ -377,6 +388,7 @@ footer ul{margin:6px 0 12px;padding-left:20px}
   <ul>
     <li>Not included yet: state tax, Social Security and Medicare, and some special deductions and credits.</li>
     <li>It assumes your future paychecks match your latest regular one.</li>
+    <li>Income outside your paycheck is figured on its own, in its own section.</li>
     <li>Tax tables: IRS Rev. Proc. 2025-32 (2026) and Rev. Proc. 2026-35 (2027).</li>
   </ul>
   This is an estimate to help you plan, not tax advice. Your numbers are saved in this browser only and never leave your device.

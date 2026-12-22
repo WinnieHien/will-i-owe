@@ -90,6 +90,12 @@
     return back + 1 + fwd;
   }
 
+  // Estimated tax payment due dates for a tax year: Apr 15, Jun 15, Sep 15, and Jan 15 of the next year.
+  // (A 15th on a weekend or holiday moves to the next business day. We show the 15th.)
+  function estimatedDueDates(year) {
+    return [new Date(year, 3, 15), new Date(year, 5, 15), new Date(year, 8, 15), new Date(year + 1, 0, 15)];
+  }
+
   function yearFor(date) {
     const y = new Date(date).getFullYear();
     if (YEARS[y]) return y;
@@ -162,7 +168,7 @@
     return { aloneYou, aloneSpouse, payYou, savings, sliceYou, sliceSpouse, shareYou: aloneYou - sliceYou, shareSpouse: aloneSpouse - sliceSpouse };
   }
 
-  const api = { splitTax, YEARS, RATES, PERIODS, SUPPLEMENTAL_RATE, bracketTax, bracketRows, marginalRate, paychecksLeft, paychecksInYear, yearFor, project };
+  const api = { splitTax, YEARS, RATES, PERIODS, SUPPLEMENTAL_RATE, bracketTax, bracketRows, marginalRate, paychecksLeft, paychecksInYear, estimatedDueDates, yearFor, project };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Tax = api;
 })(this);

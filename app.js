@@ -93,15 +93,26 @@
       kids: num('kids'), otherDeps: num('otherDeps'), oneOff: num('oneOff'), spouseWages: sp.wages, spouseFit: sp.fit,
     };
     const extras = {
-      otherIncome: otherIncomeTotal(), itemized: num('itemized'),
+      itemized: num('itemized'),
       futureBonus: num('futureBonus'), priorTax: num('priorTax'), priorAgi: num('priorAgi'),
     };
     const paychecks = Tax.project(base); // Stage 1: your job (and your spouse's) only
     const everything = Tax.project({ ...base, ...extras }); // Stage 2: the full picture
     const without = keys => everything.gap - Tax.project({ ...base, ...extras, ...Object.fromEntries(keys.map(k => [k, 0])) }).gap;
-    const effects = { bonus: without(['futureBonus']), money: without(['otherIncome']), deductions: without(['itemized']) };
+    const effects = { bonus: without(['futureBonus']), deductions: without(['itemized']) };
+    // Income outside the paycheck is its own question. It stacks on top of the same year the paycheck answer uses.
+    const stacked = stage() === '2' ? { ...base, ...extras } : base;
+    const xTotal = otherIncomeTotal();
+    const xWith = Tax.project({ ...stacked, otherIncome: xTotal }), xWithout = Tax.project(stacked);
+    const need = p => p.safe ? 0 : Math.max(0, p.safeTarget - p.withheld);
+    const xinc = {
+      total: xTotal, pd, year: xWith.year, left, sideWork: num('incSideWork'), investing: num('incDividends') + num('incGains'),
+      tax: Math.max(0, xWith.tax - xWithout.tax), // what this income adds to the year's tax
+      pay: Math.max(0, xWith.gap - Math.max(0, xWithout.gap)), // still owed because of it, after any paycheck surplus; the paycheck's own shortfall stays in the paycheck answer
+      min: Math.max(0, need(xWith) - need(xWithout)), safe: xWith.safe,
+    };
     gutCheck(pd, left);
-    render(paychecks, everything, sp, effects);
+    render(paychecks, everything, sp, effects, xinc);
     saveInputs();
   }
 
@@ -175,7 +186,7 @@
     }
     out.push(m3(full ? 'Tax from your two paychecks' : 'Your tax for the year', c.final, full ? 'sub' : 'tot'));
     if (full && Math.abs(extra) >= 5) {
-      out.push(row('Everything else you added <small>Bonus, other income or big deductions. Shared between you.</small>', '', '', money(round10(extra))));
+      out.push(row('Everything else you added <small>Bonus, stock or big deductions. Shared between you.</small>', '', '', money(round10(extra))));
       out.push(row('Your tax for the year', '', '', usd(round10(r.tax)), 'tot'));
     }
     out.push(more('withheld', 'Federal Withholding <small>Taken out of paychecks to pay federal income tax</small>', [usd(wy), usd(wt - wy), usd(wt)], [
@@ -190,7 +201,36 @@
     return out.join('');
   }
 
-  function render(paychecks, everything, sp, effects) {
+  // Income outside the paycheck, answered with estimated tax payments.
+  const longDate = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  function renderExtra(x) {
+    const out = $('xout');
+    if (!(x.total > 0)) { out.innerHTML = '<p class="hint" style="font-size:15px">Add anything above to see what it adds to your tax and when to pay.</p>'; return; }
+    const today = new Date(x.pd.getFullYear(), x.pd.getMonth(), x.pd.getDate());
+    const dates = Tax.estimatedDueDates(x.year).filter(d => d >= today);
+    const k = dates.length, owe = round10(x.pay);
+    const parts = [];
+    parts.push(Math.abs(x.tax) < 5 ? '<div class="xbig">This doesn\'t change your tax for the year.</div>'
+      : `<div class="xbig">This adds about <em>${usd(round10(x.tax))}</em> to your tax for the year.</div>`);
+    if (x.pay < 5) {
+      parts.push('<p>Your paychecks already take out enough to cover it, so there\'s nothing to send the IRS on top.</p>');
+    } else if (!k) {
+      parts.push(`<p>If you do nothing, you'd owe about ${usd(owe)} more in April.</p>`);
+    } else {
+      parts.push(x.safe
+        ? `<p>If you do nothing, you'd owe about ${usd(owe)} more in April. That's small enough that you likely won't get a penalty. To skip the surprise bill, pay as you go:</p>`
+        : `<p>If you do nothing, you'd owe about ${usd(owe)} more in April, and likely a penalty. Pay it in ${k === 1 ? 'one payment' : k + ' payments'} instead:</p>`);
+      parts.push(`<div class="xsched">${dates.map(d => `<span>${longDate(d)}</span><b>${usd(Math.ceil(x.pay / k))}</b>`).join('')}</div>`);
+      if (!x.safe && x.min >= 5 && x.min < x.pay - 5) parts.push(`<p class="meta">To just avoid a penalty, about ${usd(Math.ceil(x.min / k))} per payment is enough.</p>`);
+      parts.push('<p class="meta">Pay at <a href="https://www.irs.gov/payments" target="_blank" rel="noopener noreferrer">irs.gov/payments</a> and choose "Estimated tax". If the 15th falls on a weekend or holiday, it\'s due the next business day.</p>');
+      if (x.left > 0) parts.push(`<p class="meta">Prefer not to make payments? Have about ${usd(Math.ceil(x.pay / x.left))} more taken out of each of your ${plural(x.left, 'paycheck')} instead, on step 4(c) of your W-4. The IRS treats tax taken out of paychecks as if it were paid evenly all year, so this works even late in the year.</p>`);
+    }
+    if (x.sideWork > 0) parts.push('<p class="warn">Side work also owes self-employment tax, roughly 14% of what you net. It isn\'t in these numbers yet.</p>');
+    if (x.investing > 0) parts.push('<p class="warn">We tax everything here like regular pay. Dividends from stocks you\'ve held a while and profit on things you owned over a year are often taxed lower, so this may run a little high.</p>');
+    out.innerHTML = parts.join('');
+  }
+
+  function render(paychecks, everything, sp, effects, xinc) {
     const full = stage() === '2';
     const r = full ? everything : paychecks;
     const together = r.status === 'mfj';
@@ -280,7 +320,7 @@
       el.classList.toggle('on', !!has);
     };
     badge('b-bonus', effects.bonus, num('futureBonus') || num('oneOff'));
-    badge('b-money', effects.money, otherIncomeTotal());
+    renderExtra(xinc);
     badge('b-deductions', effects.deductions, num('itemized'));
     const prior = num('priorTax') > 0;
     $('b-penalty').textContent = prior ? (everything.safe ? 'No penalty' : 'Penalty possible') : 'Not added';
@@ -304,7 +344,6 @@
         ln('Your Gross Pay, minus Pre-tax deductions <small>An estimate for the full year. It should match box 1 of your W-2 next January.</small>', usd(r.wages)),
         together ? (sp.wages ? ln(`Your spouse's pay <small>${usd(sp.ytdW)} so far, plus ${plural(sp.n, 'more paycheck')} at ${usd(sp.per, true)}</small>`, usd(sp.wages))
           : ln('Your spouse\'s pay <small>Not added yet. Add their paycheck above.</small>', usd(0))) : '',
-        ...(full ? OTHER_INCOME.filter(([id]) => num(id)).map(([id, label]) => ln(label, usd(num(id)))) : []),
       ]),
       ln(r.usedStd ? 'The part that isn\'t taxed <small>Everyone gets this much tax free.</small>' : 'Your big deductions', '−' + usd(r.deduction)),
       ln('The part that\'s taxed', usd(r.taxable)),
