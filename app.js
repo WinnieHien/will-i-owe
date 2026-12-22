@@ -155,6 +155,15 @@
     blk('g', 'What gets taxed', 'Taxable income', 'Your income, minus what you get to subtract before tax.', A) +
     blk('a', 'What that costs', 'Total tax', 'Your tax bill: the tax on that income, minus any credits.', B) +
     blk('b', 'What you\'ve already paid', last, 'Your total tax, minus what your paychecks already covered.', C);
+  // Who contributes what: already counted (on your paystubs) versus still coming (our estimate), one row per person.
+  function buildup(people, caption, fullTotal) {
+    const d = v => Math.round(v);
+    const rows = people.map(p => ({ ...p, full: p.sofar + p.still }));
+    const sum = k => rows.reduce((a, p) => a + p[k], 0);
+    const cell = p => `<span>${p.who}</span><span>${usd(p.sofar)}</span><span>${p.still ? usd(p.still) : '–'}${p.n ? `<small>${plural(p.n, 'paycheck')}${p.note ? ' ' + p.note : ''}</small>` : p.note ? `<small>${p.note}</small>` : ''}</span><span>${usd(p.full)}</span>`;
+    const tot = rows.length > 1 ? (() => { const so = sum('sofar'), full = fullTotal != null ? fullTotal : sum('full'); return `<span class="tt">Together</span><span class="tt">${usd(so)}</span><span class="tt">${usd(full - so)}</span><span class="tt">${usd(full)}</span>`; })() : '';
+    return `<div class="bu"><span class="h"></span><span class="h">So far</span><span class="h">Still coming</span><span class="h">Full year</span>${rows.map(cell).join('')}${tot}</div><p class="bucap">${caption}</p>`;
+  }
   const srow = (label, cells) => mrow(label, cells, '', [], 'static sub');
   const totalNote = full => 'Your tax bill for the year.' + (full ? '' : ' What you owe to the IRS from just your job.');
   const NOTE = {
@@ -258,9 +267,14 @@
     const futureFit = full ? num('futureBonus') * Tax.SUPPLEMENTAL_RATE : 0;
     const left = r.left, wt = round10(r.withheld);
     const A = [], B = [], C = [], R = [];
-    A.push(mrow('Total income', usd(yw + sw), `An estimate for the full year, from your Gross Pay minus Pre-tax deductions. Tax year ${r.year}.`, [
-      ln(`You <small>${usd(Math.max(0, num('grossYtd') - num('pretaxYtd')))} so far${paychecks.left ? `, plus ${plural(paychecks.left, 'more paycheck')} at ${usd(paychecks.regWages, true)}` : ''}</small>`, usd(yw)),
-      ln(`Your spouse <small>${usd(sp.ytdW)} so far${sp.n ? `, plus ${plural(sp.n, 'more paycheck')} at ${usd(sp.per, true)}` : ''}</small>`, usd(sw)),
+    const youSo = Math.round(Math.max(0, num('grossYtd') - num('pretaxYtd'))), spSo = Math.round(sp.ytdW);
+    const incPeople = [
+      { who: 'You', sofar: youSo, still: Math.max(0, Math.round(yw) - youSo), n: paychecks.left },
+      { who: 'Your spouse', sofar: spSo, still: Math.max(0, Math.round(sw) - spSo), n: sp.n },
+    ];
+    const incTotal = incPeople.reduce((a, p) => a + p.sofar + p.still, 0);
+    A.push(mrow('Total income', usd(incTotal), `An estimate for the full year, from your Gross Pay minus Pre-tax deductions. Tax year ${r.year}.`, [
+      buildup(incPeople, 'Still coming assumes your remaining paychecks look like your latest one.'),
     ]));
     A.push(mrow('Standard deduction', '−' + usd(paychecks.deduction), NOTE.deduction + ' Each of you gets your own.'));
     A.push(mrow('Taxable income', usd(paychecks.taxable), NOTE.taxable));
@@ -272,11 +286,12 @@
     }
     B.push(mrow('Total tax', usd(full ? round10(r.tax) : c.final[2]), totalNote(full), [], 'tot'));
     C.push(srow('Total tax', usd(full ? round10(r.tax) : c.final[2])));
+    const wPeople = [
+      { who: 'You', sofar: round10(num('ytdFit')), still: round10(r.regFit * left + futureFit), n: left, note: futureFit ? '+ bonus' : '' },
+      { who: 'Your spouse', sofar: round10(sp.ytdF), still: round10(sp.perFit * sp.n), n: sp.n },
+    ];
     C.push(mrow('Federal Withholding', usd(wt), NOTE.withholding, [
-      ln('Federal Withholding so far this year', usd(round10(num('ytdFit') + sp.ytdF))),
-      left ? ln(`${plural(left, 'more paycheck')} at ${usd(r.regFit, true)}`, usd(round10(r.regFit * left))) : '',
-      sp.n ? ln(`Your spouse's ${plural(sp.n, 'more paycheck')} at ${usd(sp.perFit, true)}`, usd(round10(sp.perFit * sp.n))) : '',
-      futureFit ? ln('Bonus or stock still coming, at 22%', usd(round10(futureFit))) : '',
+      buildup(wPeople, futureFit ? 'Still coming assumes your remaining paychecks look like your latest one. The bonus or stock still coming is taken out at 22%.' : 'Still coming assumes your remaining paychecks look like your latest one.', wt),
     ]));
     const [label, lnote] = settle(r);
     C.push(mrow(label, usd(round10(Math.abs(r.gap))), lnote, [], 'tot'));
@@ -461,8 +476,9 @@
     const last = r.brackets.length - 1;
     const [settleLabel, settleNote] = settle(r);
     const A = [
-      mrow('Total income', usd(r.agi), `An estimate for the full year. Tax year ${r.year}.`, [
-        ln(`Taxable wages <small>Your Gross Pay minus Pre-tax deductions: ${usd(Math.max(0, num('grossYtd') - num('pretaxYtd')))} so far${r.left ? `, plus ${plural(r.left, 'more paycheck')} at ${usd(r.regWages, true)}` : ''}. It should match box 1 of your W-2 next January.</small>`, usd(r.wages)),
+      mrow('Total income', usd(r.agi), `An estimate for the full year, from your Gross Pay minus Pre-tax deductions. Tax year ${r.year}.`, [
+        buildup([{ who: 'You', sofar: Math.round(Math.max(0, num('grossYtd') - num('pretaxYtd'))), still: Math.max(0, Math.round(r.wages) - Math.round(Math.max(0, num('grossYtd') - num('pretaxYtd')))), n: r.left }],
+          'Still coming assumes your remaining paychecks look like your latest one. It should match box 1 of your W-2 next January.' + (Math.abs(r.agi - r.wages) >= 5 ? ` Other income and deductions of ${money(round10(r.agi - r.wages))} are included in the total.` : '')),
       ]),
       mrow(r.usedStd ? 'Standard deduction' : 'Itemized deductions', '−' + usd(r.deduction), r.usedStd ? NOTE.deduction : 'Your big deductions, used instead of the standard deduction.'),
       mrow('Taxable income', usd(r.taxable), NOTE.taxable, [], 'sub'),
@@ -476,9 +492,8 @@
     const C = [
       srow('Total tax', usd(r.tax)),
       mrow('Federal Withholding', usd(r.withheld), NOTE.withholding, [
-        ln('Federal Withholding so far this year', usd(num('ytdFit'))),
-        ln(`${plural(r.left, 'more paycheck')} at ${usd(r.regFit, true)}`, usd(r.regFit * r.left)),
-        futureFit ? ln('Bonus or stock still coming, at 22%', usd(futureFit)) : '',
+        buildup([{ who: 'You', sofar: round10(num('ytdFit')), still: round10(r.regFit * r.left + futureFit), n: r.left, note: futureFit ? '+ bonus' : '' }],
+          futureFit ? 'Still coming assumes your remaining paychecks look like your latest one. The bonus or stock still coming is taken out at 22%.' : 'Still coming assumes your remaining paychecks look like your latest one.'),
       ]),
       mrow(settleLabel, usd(Math.abs(r.gap)), settleNote, [], 'tot'),
     ];

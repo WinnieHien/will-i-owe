@@ -157,6 +157,14 @@ summary{cursor:pointer;font-weight:500;min-height:32px}
 .calc .mblk .mrow:last-child{border-bottom:0}
 .calc .mrow small.on{font-size:13px;font-weight:400;color:var(--mute)}
 .calc .mrow>summary>span:first-child{align-items:baseline}
+.calc .bu{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr));gap:0;font-size:14px;font-variant-numeric:tabular-nums;padding-bottom:4px}
+.calc .bu>span{padding:7px 0;border-top:1px solid var(--line);text-align:right}
+.calc .bu>span:nth-child(4n+1){text-align:left;padding-right:10px}
+.calc .bu>span:not(:nth-child(4n+1)){padding-left:10px}
+.calc .bu>span.h{border-top:0;font-size:12px;font-weight:600;color:var(--mute);padding:0 0 4px}
+.calc .bu>span.tt{font-weight:600}
+.calc .bu small{display:block;font-size:12px;font-weight:400;color:var(--mute)}
+.calc .bucap{margin:6px 0 0;font-size:12px;color:var(--mute)}
 .calc .mrow.good>summary>span:not(:first-child){color:var(--ok);font-weight:600}
 .calc .mrow.owe>summary>span:not(:first-child){color:var(--owe)}
 .calc .mrow.static>summary{pointer-events:none}
