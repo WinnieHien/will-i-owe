@@ -166,8 +166,9 @@
   }
   const srow = (label, cells) => mrow(label, cells, '', [], 'static sub');
   const totalNote = full => 'Your tax bill for the year.' + (full ? '' : ' What you owe to the IRS from just your job.');
+  const STATUS_NAME = { single: 'Single', mfj: 'Married filing jointly', mfs: 'Married filing separately', hoh: 'Head of household' };
+  const deductionNote = status => `The amount the IRS lets everyone subtract from income before tax. This amount is for ${STATUS_NAME[status] || 'your filing status'}.`;
   const NOTE = {
-    deduction: 'The amount everyone gets to subtract from income before tax.',
     taxable: 'What\'s left to be taxed.',
     tax: 'The tax on your taxable income, worked out one bracket at a time.',
     credits: 'Money off your tax itself, for kids and people you support.',
@@ -228,7 +229,7 @@
     const head = '<div class="crow h"><span></span><span>You</span><span>Your spouse</span><span>Together</span></div>';
     const A = [], B = [], C = [], R = [];
     A.push(mrow('Total income', [usd(yw), usd(sw), usd(yw + sw)], `An estimate for the full year, from your Gross Pay minus Pre-tax deductions. Tax year ${r.year}. You: ${usd(Math.max(0, num('grossYtd') - num('pretaxYtd')))} so far${paychecks.left ? `, plus ${plural(paychecks.left, 'more paycheck')} at ${usd(paychecks.regWages, true)}` : ''}. Your spouse: ${usd(sp.ytdW)} so far${sp.n ? `, plus ${plural(sp.n, 'more paycheck')} at ${usd(sp.per, true)}` : ''}.`));
-    A.push(mrow('Standard deduction', ['−' + usd(std), '−' + usd(std), '−' + usd(paychecks.deduction)], NOTE.deduction + ' Each of you gets your own.'));
+    A.push(mrow('Standard deduction', ['−' + usd(std), '−' + usd(std), '−' + usd(paychecks.deduction)], 'The amount the IRS lets everyone subtract from income before tax. You and your spouse each get the Single amount, and together you get the Married filing jointly amount.'));
     A.push(mrow('Taxable income', [money(yw - std), money(sw - std), usd(paychecks.taxable)], NOTE.taxable + ' A green minus is a standard deduction you don\'t use. It lowers the tax on your partner\'s pay.'));
     if (even) {
       B.push(mrow('Income tax, filing jointly', ['', '', usd(round10(paychecks.before))], 'What the IRS figures on your combined pay.'));
@@ -276,7 +277,7 @@
     A.push(mrow('Total income', usd(incTotal), '', [
       buildup(incPeople, '', null, `An estimate for the full year, from your Gross Pay minus Pre-tax deductions. Tax year ${r.year}.`),
     ]));
-    A.push(mrow('Standard deduction', '−' + usd(paychecks.deduction), NOTE.deduction + ' Each of you gets your own.'));
+    A.push(mrow('Standard deduction', '−' + usd(paychecks.deduction), deductionNote(r.status)));
     A.push(mrow('Taxable income', usd(paychecks.taxable), NOTE.taxable));
     B.push(mrow('Income tax', usd(round10(paychecks.before)), 'What the IRS figures on your combined pay, worked out one bracket at a time.', bl(paychecks.brackets, ''), '', 'on ' + usd(paychecks.taxable)));
     if (paychecks.credits) B.push(mrow('Tax credits', '−' + usd(round10(Math.min(paychecks.credits, paychecks.before))), NOTE.credits));
@@ -480,7 +481,7 @@
         buildup([{ who: 'You', sofar: Math.round(Math.max(0, num('grossYtd') - num('pretaxYtd'))), still: Math.max(0, Math.round(r.wages) - Math.round(Math.max(0, num('grossYtd') - num('pretaxYtd')))), n: r.left }],
           'It should match box 1 of your W-2 next January.' + (Math.abs(r.agi - r.wages) >= 5 ? ` Other income and deductions of ${money(round10(r.agi - r.wages))} are included in the total.` : ''), null, `An estimate for the full year, from your Gross Pay minus Pre-tax deductions. Tax year ${r.year}.`),
       ]),
-      mrow(r.usedStd ? 'Standard deduction' : 'Itemized deductions', '−' + usd(r.deduction), r.usedStd ? NOTE.deduction : 'Your big deductions, used instead of the standard deduction.'),
+      mrow(r.usedStd ? 'Standard deduction' : 'Itemized deductions', '−' + usd(r.deduction), r.usedStd ? deductionNote(r.status) : 'Your big deductions, used instead of the standard deduction.'),
       mrow('Taxable income', usd(r.taxable), NOTE.taxable, [], 'sub'),
     ];
     const B = [
