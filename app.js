@@ -143,7 +143,10 @@
   const slug = t => String(t).toLowerCase().replace(/[^a-z]+/g, '-');
   function mrow(label, cells, note, lines, cls) {
     const k = slug(label), cs = Array.isArray(cells) ? cells : [cells];
-    return `<details class="mrow${cs.length > 1 ? ' c4' : ''}${cls ? ' ' + cls : ''}" data-k="${k}"${openCalc.has(k) ? ' open' : ''}><summary><span>${label}</span>${cs.map(c => `<span>${c}</span>`).join('')}</summary>` +
+    // Colour says why a line helps or hurts: things that lower what you owe are green, what's left to pay is amber.
+    const tone = { 'Federal Withholding': 'good', 'Refund': 'good', 'Balance due': 'owe' }[label];
+    cls = [cls, tone].filter(Boolean).join(' ');
+    return `<details class="mrow${cs.length > 1 ? ' c4' : ''}${cls ? ' ' + cls : ''}" data-k="${k}"${openCalc.has(k) ? ' open' : ''}><summary><span>${label}</span>${cs.map(c => `<span>${/^−/.test(c) ? `<span class="neg">${c}</span>` : c}</span>`).join('')}</summary>` +
       `<div class="more">${note ? `<p class="note">${note}</p>` : ''}${(lines || []).filter(Boolean).join('')}</div></details>`;
   }
   // The math reads as three steps, each ending in its answer: what gets taxed, what that costs, what you've already paid.
