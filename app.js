@@ -496,7 +496,20 @@
   on('splitPay', () => { $('splitMode').value = 'pay'; compute(); });
   on('splitEven', () => { $('splitMode').value = 'even'; compute(); });
   on('showRedact', () => { $('redact').hidden = false; $('redact').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-  on('clearSaved', () => { try { localStorage.removeItem(STORE); } catch (err) { /* nothing to clear */ } location.reload(); });
+  // Wipe everything: put every field back to its starting value, forget the saved copy, and reload so
+  // nothing from a paystub or earlier answers is left in memory. Reset first because browsers can
+  // restore typed values across a reload.
+  function clearData() {
+    if (!confirm('Clear everything you entered and any paystub you added? This can\'t be undone.')) return;
+    for (const el of fields()) {
+      if (el.tagName === 'SELECT') { for (const o of el.options) o.selected = o.defaultSelected; }
+      else el.value = el.defaultValue;
+    }
+    try { localStorage.removeItem(STORE); } catch (err) { /* nothing to clear */ }
+    location.reload();
+  }
+  on('clearData', clearData);
+  on('clearSaved', clearData);
 
   $('rows').addEventListener('toggle', e => { const k = e.target.dataset && e.target.dataset.k; if (k) e.target.open ? openCalc.add(k) : openCalc.delete(k); }, true);
   document.addEventListener('click', e => {

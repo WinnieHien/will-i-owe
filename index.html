@@ -46,6 +46,8 @@ body:not([data-stage=start]) .only-start,body[data-stage=start] .only-run,body:n
 .sample{font-size:13px;color:var(--mute)}
 .nav{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:4px}
 .linkbtn{background:none;border:0;color:var(--ink);text-decoration:underline;padding:0;min-height:0;font:inherit;font-size:15px;cursor:pointer}
+button.ghostbtn{font:inherit;font-size:15px;font-weight:500;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+button.ghostbtn:hover{border-color:var(--ink)}
 button.next{font:inherit;font-size:16px;font-weight:500;min-height:44px;padding:8px 18px;border-radius:10px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
 .fix .amt{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums}
 .fix small{display:block;color:var(--mute);font-size:14px;margin-top:4px}
@@ -186,7 +188,8 @@ footer ul{margin:6px 0 12px;padding-left:20px}
     <div class="nav">
       <button type="button" class="next only-s1" id="toStage2">Next: see your full picture ▸</button>
       <button type="button" class="linkbtn only-s2" id="toStage1">Back to just my paychecks</button>
-      <button type="button" class="linkbtn" id="startOver">Start over</button>
+      <button type="button" class="ghostbtn" id="startOver">Start over</button>
+      <button type="button" class="ghostbtn" id="clearData">Clear my data</button>
     </div>
   </section>
 
@@ -360,7 +363,7 @@ footer ul{margin:6px 0 12px;padding-left:20px}
     <li>Tax tables: IRS Rev. Proc. 2025-32 (2026) and Rev. Proc. 2026-35 (2027).</li>
   </ul>
   This is an estimate to help you plan, not tax advice. Your numbers are saved in this browser only and never leave your device.
-  <a href="#" id="clearSaved">Clear saved numbers</a> · <a href="#redact" id="showRedact">Make a blacked-out copy of your paystub</a>
+  <a href="#" id="clearSaved">Clear my data</a> · <a href="#redact" id="showRedact">Make a blacked-out copy of your paystub</a>
 </footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
