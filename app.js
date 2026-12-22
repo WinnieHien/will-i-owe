@@ -227,7 +227,7 @@
     const futureFit = full ? num('futureBonus') * Tax.SUPPLEMENTAL_RATE : 0;
     const left = r.left;
     const head = '<div class="crow h"><span></span><span>You</span><span>Your spouse</span><span>Together</span></div>';
-    const A = [], B = [], C = [], R = [];
+    const A = [], B = [], C = [];
     A.push(mrow('Total income', [usd(yw), usd(sw), usd(yw + sw)], `An estimate for the full year, from your Gross Pay minus Pre-tax deductions. Tax year ${r.year}. You: ${usd(Math.max(0, num('grossYtd') - num('pretaxYtd')))} so far${paychecks.left ? `, plus ${plural(paychecks.left, 'more paycheck')} at ${usd(paychecks.regWages, true)}` : ''}. Your spouse: ${usd(sp.ytdW)} so far${sp.n ? `, plus ${plural(sp.n, 'more paycheck')} at ${usd(sp.per, true)}` : ''}.`));
     A.push(mrow('Standard deduction', ['−' + usd(std), '−' + usd(std), '−' + usd(paychecks.deduction)], 'The amount the IRS lets everyone subtract from income before tax. You and your spouse each get the Single amount, and together you get the Married filing jointly amount.'));
     A.push(mrow('Taxable income', [money(yw - std), money(sw - std), usd(paychecks.taxable)], NOTE.taxable + ' A green minus is a standard deduction you don\'t use. It lowers the tax on your partner\'s pay.'));
@@ -254,8 +254,7 @@
     ]));
     const [label, lnote] = settle(r);
     C.push(mrow(label, [full ? '' : outcome(gapY), full ? '' : outcome(gapS), usd(round10(Math.abs(r.gap)))], lnote, [], 'tot'));
-    R.push(mrow('Marginal tax rate', ['', '', Math.round(r.marginal * 100) + '%'], NOTE.rate, [], 'mrate'));
-    return steps(A, B, C, label, head) + R.join('');
+    return steps(A, B, C, label, head);
   }
 
   // "Show me the math" for a couple, in household numbers. The per-person split lives in "Each of you".
@@ -267,7 +266,7 @@
       ln(`${who}${i === 0 ? 'The first' : i === rows.length - 1 ? 'The last' : 'The next'} ${usd(b.amount)} at ${Math.round(b.rate * 100)}%`, usd(b.tax)));
     const futureFit = full ? num('futureBonus') * Tax.SUPPLEMENTAL_RATE : 0;
     const left = r.left, wt = round10(r.withheld);
-    const A = [], B = [], C = [], R = [];
+    const A = [], B = [], C = [];
     const youSo = Math.round(Math.max(0, num('grossYtd') - num('pretaxYtd'))), spSo = Math.round(sp.ytdW);
     const incPeople = [
       { who: 'You', sofar: youSo, still: Math.max(0, Math.round(yw) - youSo), n: paychecks.left },
@@ -296,8 +295,7 @@
     ]));
     const [label, lnote] = settle(r);
     C.push(mrow(label, usd(round10(Math.abs(r.gap))), lnote, [], 'tot'));
-    R.push(mrow('Marginal tax rate', Math.round(r.marginal * 100) + '%', NOTE.rate, [], 'mrate'));
-    return steps(A, B, C, label) + R.join('');
+    return steps(A, B, C, label);
   }
 
   // One plain sentence on why extra income lands at your top rate: your pay already used up the lower ones.
@@ -470,6 +468,10 @@
       : 'There are no paychecks left. Paying the IRS by January 15 can still lower a penalty.';
     $('dedHint').textContent = `Only helps if the total is more than ${usd(Tax.YEARS[everything.year].std[everything.status])}, the amount everyone gets tax free.`;
 
+    // What if I earn more? The top rate, as the answer to that question.
+    const top = Math.round(r.marginal * 100);
+    $('moreBody').innerHTML = `<div class="rateline"><span>Marginal tax rate</span><b>${top}%</b></div><p>Your last dollars are taxed at ${top}%, so an extra $1,000 of income adds about ${usd(Math.round(r.marginal * 1000))} in tax. The rest of your pay isn't taxed at this rate.</p>`;
+
     // Show me the math
     if (together) { $('rows').innerHTML = householdMath(paychecks, r, sp, full, extra); return; }
     const ln = (x, y) => `<div class="ln"><span>${x}</span><span>${y}</span></div>`;
@@ -498,7 +500,7 @@
       ]),
       mrow(settleLabel, usd(Math.abs(r.gap)), settleNote, [], 'tot'),
     ];
-    $('rows').innerHTML = steps(A, B, C, settleLabel) + mrow('Marginal tax rate', Math.round(r.marginal * 100) + '%', NOTE.rate, [], 'mrate');
+    $('rows').innerHTML = steps(A, B, C, settleLabel);
   }
 
   document.querySelectorAll('input:not([type=file]):not(#hideWords),select').forEach(el => el.addEventListener('input', () => {
@@ -764,6 +766,7 @@
   on('mathBtn', () => toggle('mathBtn', 'mathPanel'));
   on('coverBtn', () => toggle('coverBtn', 'coverPanel'));
   on('fixBtn', () => toggle('fixBtn', 'fixPanel'));
+  on('moreBtn', () => toggle('moreBtn', 'morePanel'));
   on('fullBtn', () => toggle('fullBtn', 'fullPanel'));
   on('showRedact', () => { $('redact').hidden = false; $('redact').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   // Wipe everything: put every field back to its starting value, forget the saved copy, and reload so

@@ -47,7 +47,12 @@ body:not([data-stage=start]) .only-start,body[data-stage=start] .only-run,body:n
 .nav{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:4px}
 .linkbtn{background:none;border:0;color:var(--ink);text-decoration:underline;padding:0;min-height:0;font:inherit;font-size:15px;cursor:pointer}
 button.ghostbtn{font:inherit;font-size:15px;font-weight:500;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
-button.ghostbtn:hover{border-color:var(--ink)}
+button.ghostbtn:hover,button.ghostbtn[aria-expanded=true]{border-color:var(--ink)}
+.morepanel{margin-top:12px;padding-top:0}
+.morepanel[hidden]{display:none}
+.rateline{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:16px;padding:6px 0;border-bottom:1px solid var(--line)}
+.rateline b{font-size:18px}
+.morepanel p{margin:8px 0 0;font-size:14px;color:var(--mute);max-width:60ch}
 button.next{font:inherit;font-size:16px;font-weight:500;min-height:44px;padding:8px 18px;border-radius:10px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
 .fix .amt{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums}
 .fix small{display:block;color:var(--mute);font-size:14px;margin-top:4px}
@@ -275,10 +280,12 @@ footer ul{margin:6px 0 12px;padding-left:20px}
 
     <div class="nav">
       <button type="button" class="next only-s1" id="toStage2">Next: see your full picture ▸</button>
-      <button type="button" class="linkbtn only-s2" id="toStage1">Back to just my paychecks</button>
+      <button type="button" class="ghostbtn only-s2" id="toStage1">Back to just my paychecks</button>
+      <button type="button" class="ghostbtn" id="moreBtn" aria-expanded="false" aria-controls="morePanel">What if I earn more?</button>
       <button type="button" class="ghostbtn" id="startOver">Start over</button>
       <button type="button" class="ghostbtn" id="clearData">Clear my data</button>
     </div>
+    <div class="mathpanel morepanel" id="morePanel" hidden><div id="moreBody"></div></div>
   </section>
 
   <!-- Stage 1: your paycheck -->
