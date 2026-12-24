@@ -454,7 +454,7 @@ function clearAll(){
  $('yDate').value='2026-10-16';$('sDate').value='2026-10-16';$('yFreq').selectedIndex=0;$('sFreq').selectedIndex=0;$('k1').value=1;$('k2').value=0;
  cM.checked=false;cK.checked=false;npc.checked=false;$('spw').classList.remove('off');$('exSl').style.visibility='visible';A.classList.remove('on');B.classList.remove('on');
  exOn.y=false;exOn.s=false;exUI('y');exUI('s');
- fil='mfj';kAns='me';split='pay';covered=false;maxStage=0;openSet={};openHelp={};mathOpen=false;ls('wio_ui',null);
+ fil='mfj';kAns='me';split='pay';covered=false;maxStage=0;openSet={};openHelp={};mathOpen=false;ls('wio_ui',null);ls('wio_ans',null);
  document.querySelectorAll('.card details').forEach(function(d){d.open=false});
  document.querySelectorAll('.hp').forEach(function(h){h.hidden=true});
  upd();show('p1');$('prog').scrollIntoView({block:'center'})}
@@ -494,6 +494,18 @@ document.getElementById('wizard').addEventListener('click',function(e){
 if($('rem'))$('rem').checked=remember;
 exUI('y');exUI('s');
 if(remember){try{var sv=JSON.parse(ls('wio_ui')||'{}');openSet=sv.openSet||{};openHelp=sv.openHelp||{};mathOpen=!!sv.mathOpen;applyHelp()}catch(e){}}
-show('p1');
-
+// Remember answers on this device so a refresh doesn't wipe them.
+var SAVE='wio_ans';
+function saveAns(){
+ var f={};document.querySelectorAll('#wizard input,#wizard select').forEach(function(e){if(!e.id||e.id==='rem')return;f[e.id]=e.type==='checkbox'?e.checked:e.value});
+ ls(SAVE,JSON.stringify({f:f,a:A.classList.contains('on'),b:B.classList.contains('on'),fil:fil,kAns:kAns,split:split,cur:cur,maxStage:maxStage,ex:exOn}))}
+function loadAns(){
+ try{var d=JSON.parse(ls(SAVE)||'null');if(!d)return false;
+  Object.keys(d.f).forEach(function(id){var e=$(id);if(!e)return;if(e.type==='checkbox')e.checked=d.f[id];else e.value=d.f[id]});
+  A.classList.toggle('on',d.a);B.classList.toggle('on',d.b);fil=d.fil;kAns=d.kAns;split=d.split;maxStage=d.maxStage||0;exOn=d.ex||exOn;
+  $('spw').classList.toggle('off',npc.checked);$('exSl').style.visibility=npc.checked?'hidden':'visible';exUI('y');exUI('s');upd();
+  return d.cur}catch(e){return false}}
+var back=loadAns();
+show(back&&ORDER.indexOf(back)>=0&&inc(back)?back:'p1');
+['input','change','click'].forEach(function(ev){$('wizard').addEventListener(ev,function(){setTimeout(saveAns,0)})});
 })();
