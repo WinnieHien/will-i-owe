@@ -515,60 +515,36 @@ var back=loadAns();
 show(back&&ORDER.indexOf(back)>=0&&inc(back)?back:'p1');
 ['input','change','click'].forEach(function(ev){$('wizard').addEventListener(ev,function(){setTimeout(saveAns,0)})});
 
-// Private saved profiles (dev panel only). Encrypted in this browser's local storage with a passcode. Nothing is in the code or sent anywhere.
-if(DEV&&$('vault')&&window.crypto&&crypto.subtle){(function(){
- var VK='wio_vault',LOCK_MS=600000,key=null,salt=null,data=null,timer=null,msg='',te=new TextEncoder(),td=new TextDecoder(),V=$('vault');
- function b64(u){var s='';u=new Uint8Array(u);for(var i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s)}
- function ub(s){var r=atob(s),u=new Uint8Array(r.length);for(var i=0;i<r.length;i++)u[i]=r.charCodeAt(i);return u}
+// Saved profiles (dev panel only). Kept in this browser's local storage. Nothing is in the code or sent anywhere.
+if(DEV&&$('vault')){(function(){
+ var VK='wio_profiles',V=$('vault'),msg='',data=load();
+ function load(){try{var d=JSON.parse(ls(VK)||'null');return d&&d.people?d:{people:[]}}catch(e){return {people:[]}}}
+ function store(m){ls(VK,JSON.stringify(data));msg=m||'';draw()}
  function esc(t){return String(t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
- function derive(pw,sl){return crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveKey']).then(function(m){return crypto.subtle.deriveKey({name:'PBKDF2',salt:sl,iterations:250000,hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])})}
- function seal(){var iv=crypto.getRandomValues(new Uint8Array(12));
-  return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},key,te.encode(JSON.stringify(data))).then(function(ct){var b={v:1,salt:b64(salt),iv:b64(iv),ct:b64(ct)};ls(VK,JSON.stringify(b));return b})}
- function openBlob(b,pw){var sl=ub(b.salt);return derive(pw,sl).then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:ub(b.iv)},k,ub(b.ct)).then(function(p){return {key:k,salt:sl,data:JSON.parse(td.decode(p))}})})}
- function stored(){try{return JSON.parse(ls(VK)||'null')}catch(e){return null}}
- function lock(m){key=null;data=null;clearTimeout(timer);msg=m||'';draw()}
- function touch(){clearTimeout(timer);timer=setTimeout(function(){lock('Locked after 10 minutes.')},LOCK_MS)}
- function say(m){msg=m;draw()}
  function person(n){var k=n.trim().toLowerCase();for(var i=0;i<data.people.length;i++)if(data.people[i].name.toLowerCase()===k)return data.people[i];var p={name:n.trim(),profiles:[]};data.people.push(p);return p}
  function ago(t){return new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}
  function draw(){
-  var b=stored(),h='<details><summary>Saved profiles (private)</summary><div class="vb">';
-  if(!key){
-   h+='<p class="dm">'+(b?'Locked. Enter your passcode to open your saved profiles.':'Save paycheck numbers for people you help. They are encrypted with a passcode and stay only in this browser.')+'</p>'
-    +'<div class="btns" style="margin-top:8px"><input type="password" id="vpw" placeholder="Passcode" autocomplete="off">'+(b?'':'<input type="password" id="vpw2" placeholder="Confirm passcode" autocomplete="off">')+'<button id="vgo">'+(b?'Unlock':'Create vault')+'</button></div>'
-    +(b?'':'<p class="dm">If you forget the passcode the profiles cannot be recovered. Export a backup once you have some saved.</p>');
-  }else{
-   h+='<div class="btns"><input type="text" id="vpn" placeholder="Person" list="vpl" autocomplete="off"><datalist id="vpl">'+data.people.map(function(p){return '<option value="'+esc(p.name)+'">'}).join('')+'</datalist><input type="text" id="vlb" placeholder="Label, e.g. 2026 paycheck" autocomplete="off"><button id="vsv">Save current numbers</button></div>';
-   h+=data.people.length?data.people.map(function(p,pi){return '<details class="vp" open><summary>'+esc(p.name)+' <span class="dm">'+p.profiles.length+'</span></summary>'+p.profiles.map(function(r,ri){return '<div class="vr"><span>'+esc(r.label)+' <span class="dm">'+ago(r.ts)+'</span></span><span class="btns"><button data-vo="'+pi+','+ri+'">Open</button><button data-vd="'+pi+','+ri+'">Delete</button></span></div>'}).join('')+'</details>'}).join(''):'<p class="dm">Nothing saved yet. Fill in the wizard, then save it under a person.</p>';
-   h+='<div class="btns" style="margin-top:10px"><button id="vex">Export backup</button><label class="vf">Import backup<input type="file" id="vim" accept=".json,application/json" hidden></label><button id="vlk">Lock now</button></div>'
-    +'<p class="dm">Backups are encrypted with your passcode. Importing adds to what you have and needs the passcode the backup was made with.</p>';
-  }
+  var h='<details><summary>Saved profiles</summary><div class="vb"><p class="dm">Saved only in this browser, never on the site. Export a backup to keep them or move them to another device.</p>';
+  h+='<div class="btns" style="margin-top:8px"><input type="text" id="vpn" placeholder="Person" list="vpl" autocomplete="off"><datalist id="vpl">'+data.people.map(function(p){return '<option value="'+esc(p.name)+'">'}).join('')+'</datalist><input type="text" id="vlb" placeholder="Label, e.g. 2026 paycheck" autocomplete="off"><button id="vsv">Save current numbers</button></div>';
+  h+=data.people.length?data.people.map(function(p,pi){return '<details class="vp" open><summary>'+esc(p.name)+' <span class="dm">'+p.profiles.length+'</span></summary>'+p.profiles.map(function(r,ri){return '<div class="vr"><span>'+esc(r.label)+' <span class="dm">'+ago(r.ts)+'</span></span><span class="btns"><button data-vo="'+pi+','+ri+'">Open</button><button data-vd="'+pi+','+ri+'">Delete</button></span></div>'}).join('')+'</details>'}).join(''):'<p class="dm">Nothing saved yet. Fill in the wizard, then save it under a person.</p>';
+  h+='<div class="btns" style="margin-top:10px"><button id="vex">Export backup</button><label class="vf">Import backup<input type="file" id="vim" accept=".json,application/json" hidden></label></div>';
   h+=(msg?'<p class="dm" role="status" style="color:var(--ink)">'+esc(msg)+'</p>':'')+'</div></details>';
-  var was=V.querySelector('details');var wasOpen=!was||was.open;V.innerHTML=h;V.querySelector('details').open=wasOpen;
-  var fi=V.querySelector('#vpw');if(fi&&msg)fi.focus()}
- function persist(m){return seal().then(function(){touch();say(m)})}
+  var was=V.querySelector('details');var wasOpen=!was||was.open;V.innerHTML=h;V.querySelector('details').open=wasOpen}
  V.addEventListener('click',function(e){
-  var t=e.target;if(!t.closest)return;if(key)touch();
-  if(t.id==='vgo'){
-   var pw=$('vpw').value,b=stored();if(!pw){say('Enter a passcode.');return}
-   if(b){openBlob(b,pw).then(function(r){key=r.key;salt=r.salt;data=r.data;msg='';touch();draw()},function(){say('That passcode did not work.')})}
-   else{if(pw.length<6){say('Use at least 6 characters.');return}if(pw!==$('vpw2').value){say('The two passcodes do not match.');return}
-    salt=crypto.getRandomValues(new Uint8Array(16));derive(pw,salt).then(function(k){key=k;data={people:[]};return persist('Vault created.')})}}
-  else if(t.id==='vsv'){
-   var n=$('vpn').value.trim(),l=$('vlb').value.trim();if(!n||!l){say('Add a person and a label.');return}
-   person(n).profiles.push({id:Date.now().toString(36),label:l,ts:Date.now(),snap:snapAns()});persist('Saved "'+l+'" under '+n+'.')}
+  var t=e.target;if(!t.closest)return;
+  if(t.id==='vsv'){
+   var n=$('vpn').value.trim(),l=$('vlb').value.trim();if(!n||!l){msg='Add a person and a label.';draw();return}
+   person(n).profiles.push({id:Date.now().toString(36),label:l,ts:Date.now(),snap:snapAns()});store('Saved "'+l+'" under '+n+'.')}
   else if(t.dataset&&t.dataset.vo){var q=t.dataset.vo.split(','),r=data.people[q[0]].profiles[q[1]];
-   var c=applyAns(r.snap);maxStage=Math.max(maxStage,2);saveAns();show(inc('pr')?'pr':'p1');say('Opened "'+r.label+'".');$('prog').scrollIntoView({block:'center'})}
+   applyAns(r.snap);maxStage=Math.max(maxStage,2);saveAns();show(inc('pr')?'pr':'p1');msg='Opened "'+r.label+'".';draw();$('prog').scrollIntoView({block:'center'})}
   else if(t.dataset&&t.dataset.vd){var q2=t.dataset.vd.split(','),pp=data.people[q2[0]],rr=pp.profiles[q2[1]];
-   if(!confirm('Delete "'+rr.label+'" for '+pp.name+'?'))return;pp.profiles.splice(q2[1],1);if(!pp.profiles.length)data.people.splice(q2[0],1);persist('Deleted.')}
-  else if(t.id==='vex'){seal().then(function(b){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(b)],{type:'application/json'}));a.download='will-i-owe-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500);say('Backup downloaded.')})}
-  else if(t.id==='vlk')lock('Locked.')});
- V.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.tagName==='INPUT'){var g=$('vgo')||$('vsv');if(g&&e.target.type!=='file')g.click()}});
+   if(!confirm('Delete "'+rr.label+'" for '+pp.name+'?'))return;pp.profiles.splice(q2[1],1);if(!pp.profiles.length)data.people.splice(q2[0],1);store('Deleted.')}
+  else if(t.id==='vex'){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:'application/json'}));a.download='will-i-owe-profiles-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500);msg='Backup downloaded.';draw()}});
+ V.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.tagName==='INPUT'&&$('vsv'))$('vsv').click()});
  V.addEventListener('change',function(e){
-  if(e.target.id!=='vim'||!e.target.files[0])return;var f=e.target.files[0];
-  f.text().then(function(txt){var b;try{b=JSON.parse(txt);if(!b.salt||!b.iv||!b.ct)throw 0}catch(x){say('That file is not a backup from this app.');return}
-   var pw=prompt('Passcode this backup was made with:');if(pw===null)return;
-   openBlob(b,pw).then(function(r){var n=0;r.data.people.forEach(function(p){var mine=person(p.name);p.profiles.forEach(function(q){if(!mine.profiles.some(function(m){return m.id===q.id})){mine.profiles.push(q);n++}})});
-    data.people=data.people.filter(function(p){return p.profiles.length});persist('Imported '+n+' new profile'+(n===1?'':'s')+'.')},function(){say('That passcode did not work for this backup.')})})});
+  if(e.target.id!=='vim'||!e.target.files[0])return;
+  e.target.files[0].text().then(function(txt){var d;try{d=JSON.parse(txt);if(!d.people)throw 0}catch(x){msg='That file is not a backup from this app.';draw();return}
+   var n=0;d.people.forEach(function(p){var mine=person(p.name);p.profiles.forEach(function(q){if(!mine.profiles.some(function(m){return m.id===q.id})){mine.profiles.push(q);n++}})});
+   data.people=data.people.filter(function(p){return p.profiles.length});store('Imported '+n+' new profile'+(n===1?'':'s')+'.')})});
  draw()})()}
 })();
