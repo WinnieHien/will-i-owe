@@ -33,6 +33,14 @@
 #wizard .tg input:focus-visible+.sw{outline:2px solid var(--info);outline-offset:2px}
 #wizard .grid{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:10px 12px;align-items:center}
 #wizard .gh{font-size:12px;color:var(--mute)}
+#wizard .grid.g2{grid-template-columns:1.3fr 1fr}
+#wizard .job{border-top:0.5px solid var(--line);margin-top:16px;padding-top:12px}
+#wizard .jh2{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:500}
+#wizard .jseg{display:flex;gap:6px;margin:10px 0 12px}
+#wizard .jseg button{flex:1;font-size:13px;padding:8px 10px;border:0.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer}
+#wizard .jseg button.on{border:2px solid var(--acc);padding:7px 9px;font-weight:500}
+#wizard .jl{font-size:14px;font-weight:500}
+#wizard .jn{font-size:12px;color:var(--mute);margin:10px 0 0;line-height:1.5}
 #wizard .in{position:relative}
 #wizard .in span{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--mute);font-size:14px;pointer-events:none;z-index:1}
 #wizard .in input[type=number],#wizard .in input[type=text]{width:100%;box-sizing:border-box;padding-left:26px}
@@ -177,6 +185,7 @@ body[data-layout=wizard] main,body[data-layout=wizard] .ttools,body[data-layout=
 <div class="in"><span>$</span><input type="number" id="yW" placeholder="520"></div><div class="in"><span>$</span><input type="number" id="yWy" placeholder="5,200"></div>
 <div class="hp" id="hyW" hidden style="grid-column:1/-1;margin:0">Taken out to pay federal income tax.</div>
 </div>
+<div id="yJobs"></div><button class="link" data-addjob="y" style="margin-top:12px">+ Add another job</button>
 <hr class="rule2">
 <div class="two">
 <div><label class="fl" for="yDate">Pay date for this paycheck</label><input type="date" id="yDate" value="2026-10-16"></div>
@@ -211,6 +220,7 @@ body[data-layout=wizard] main,body[data-layout=wizard] .ttools,body[data-layout=
 <div class="in"><span>$</span><input type="number" id="sW" placeholder="520"></div><div class="in"><span>$</span><input type="number" id="sWy" placeholder="5,200"></div>
 <div class="hp" id="hsW" hidden style="grid-column:1/-1;margin:0">Taken out to pay federal income tax.</div>
 </div>
+<div id="sJobs"></div><button class="link" data-addjob="s" style="margin-top:12px">+ Add another job</button>
 <hr class="rule2">
 <div class="two">
 <div><label class="fl" for="sDate">Pay date for their paycheck</label><input type="date" id="sDate" value="2026-10-16"></div>
@@ -276,6 +286,23 @@ var RATES=[.10,.12,.22,.24,.32,.35,.37];
 var A=$('oA'),B=$('oB'),cM=$('cM'),cK=$('cK'),npc=$('npc');
 var fil='mfj',kAns='me',split='pay',cur='p1',covered=false,maxStage=0,openSet={},openHelp={},mathOpen=false,remember=DEV&&ls('wio_rem')==='1';
 var exOn={y:false,s:false};
+var jobs={y:[],s:[]},jobSeq=0;
+var JROWS=[['G','Gross Pay'],['P','Pre-tax deductions'],['W','Federal Withholding']];
+function jobHTML(p,j){
+ var id=j.id,inp=function(i){return '<div class="in"><span>$</span><input type="number" id="'+i+'" placeholder="0"></div>'};
+ var a='<div class="grid" data-m="1"><div></div><div class="gh">This paycheck</div><div class="gh">So far this year</div>'+JROWS.map(function(r){return '<div class="jl">'+r[1]+'</div>'+inp(id+r[0])+inp(id+r[0]+'y')}).join('')+'</div><p class="jn" data-m="1">We\'ll assume you\'re paid on the same schedule as above.</p>';
+ var b='<div class="grid g2" data-m="0"><div></div><div class="gh">Total for the year</div>'+JROWS.map(function(r){return '<div class="jl">'+r[1]+'</div>'+inp(id+'t'+r[0])}).join('')+'</div><p class="jn" data-m="0">Nothing more is coming from this job, so we count it as it is.</p>';
+ return '<div class="job" id="'+id+'w"><div class="jh2"><span class="jt"></span><button class="link" data-rmjob="'+p+','+id+'">Remove</button></div><div class="jseg"><button data-still="'+id+',1">I still work here</button><button data-still="'+id+',0">I stopped working here</button></div>'+a+b+'</div>'}
+function jobUI(p){
+ jobs[p].forEach(function(j,i){var w=$(j.id+'w');if(!w)return;
+  w.querySelector('.jt').textContent=i===0?'Second job':'Job '+(i+2);
+  var bs=w.querySelectorAll('.jseg button');bs[0].classList.toggle('on',j.still);bs[1].classList.toggle('on',!j.still);
+  w.querySelectorAll('[data-m]').forEach(function(e){e.style.display=(e.dataset.m==='1')===j.still?'':'none'})})}
+function addJob(p){var j={id:p+'J'+(++jobSeq),still:true};jobs[p].push(j);$(p+'Jobs').insertAdjacentHTML('beforeend',jobHTML(p,j));jobUI(p)}
+function rmJob(p,id){jobs[p]=jobs[p].filter(function(j){return j.id!==id});var w=$(id+'w');if(w)w.remove();jobUI(p)}
+function rebuildJobs(d){
+ ['y','s'].forEach(function(p){$(p+'Jobs').innerHTML='';jobs[p]=((d&&d[p])||[]).map(function(j){return {id:j.id,still:!!j.still}});
+  jobs[p].forEach(function(j){jobSeq=Math.max(jobSeq,parseInt(j.id.split('J')[1],10)||0);$(p+'Jobs').insertAdjacentHTML('beforeend',jobHTML(p,j))});jobUI(p)})}
 function persist(){if(remember)ls('wio_ui',JSON.stringify({openSet:openSet,openHelp:openHelp,mathOpen:mathOpen}))}
 function applyHelp(){Object.keys(openHelp).forEach(function(k){var el=$(k);if(el)el.hidden=!openHelp[k]})}
 function married(){return B.classList.contains('on')&&cM.checked}
@@ -288,7 +315,9 @@ var FREQ={'26':'biweekly','24':'semimonthly','12':'monthly','52':'weekly'};
 function person(p){
  var fq=FREQ[$(p+'Freq').value]||'biweekly',ds=$(p+'Date').value||$('yDate').value||'2026-10-16',d=new Date(ds+'T00:00:00');
  var left=Tax.paychecksLeft(d,fq),tot=Tax.paychecksInYear(d,fq),n=Math.max(1,tot-left);
- function f(a,b){var g=v(p+a),y=v(p+b);return{so:y||g*n,co:g*left}}
+ function f(a,b){var c=v(p+a),so=v(p+b)||c*n;
+  jobs[p].forEach(function(j){if(j.still){var c2=v(j.id+a);c+=c2;so+=v(j.id+b)||c2*n}else so+=v(j.id+'t'+a)});
+  return{so:so,co:c*left,cc:c}}
  return{g:f('G','Gy'),p:f('P','Py'),w:f('W','Wy'),left:left,gross:v(p+'G'),month:d.getMonth(),date:d,fq:fq}}
 function sum(o){return o.so+o.co}
 function calc(){
@@ -300,7 +329,7 @@ function calc(){
  var status=mar?(fil==='mfs'?'mfs':'mfj'):((kd&&kAns==='me')?'hoh':'single');
  YR=Tax.yearFor(y.date);
  var pr=Tax.project({year:YR,status:status,freq:y.fq,payDate:y.date,left:y.left,
-  ytdWages:y.g.so-y.p.so,ytdFit:y.w.so,curWages:Math.max(0,v('yG')-v('yP')),curFit:v('yW'),
+  ytdWages:y.g.so-y.p.so,ytdFit:y.w.so,curWages:Math.max(0,y.g.cc-y.p.cc),curFit:y.w.cc,
   kids:count?k1:0,otherDeps:count?k2:0,spouseWages:hasS?sum(s.g)-sum(s.p):0,spouseFit:hasS?sum(s.w):0});
  var cred=Math.min(pr.before,pr.credits);
  return{y:y,s:s,mar:mar,hasS:hasS,status:status,gS:gS,gC:gC,pre:pre,wh:pr.withheld,ded:pr.deduction,agi:pr.agi,taxable:pr.taxable,tax:pr.before,cred:cred,total:pr.tax,diff:pr.gap,rows:pr.brackets,top:pr.marginal,year:pr.year}}
@@ -333,8 +362,8 @@ function money(n){return n<0?'<span class="neg">−'+M(n)+'</span>':M(n)}
 function mathRows(c){
  var so=Math.max(0,c.y.g.so-c.y.p.so),st=Math.max(0,c.y.g.co-c.y.p.co),A,Bb,C;
  var stName={single:'Single',hoh:'Head of household',mfj:'Married filing jointly',mfs:'Married filing separately'}[c.status];
- var people=[{who:'You',sub:'Paychecks from your job',so:so,st:st,n:c.y.left}];
- if(c.hasS)people.push({who:'Your spouse',sub:'Paychecks from their job',so:Math.max(0,c.s.g.so-c.s.p.so),st:Math.max(0,c.s.g.co-c.s.p.co),n:c.s.left});
+ var people=[{who:'You',sub:jobs.y.length?'Paychecks from your jobs':'Paychecks from your job',so:so,st:st,n:c.y.left}];
+ if(c.hasS)people.push({who:'Your spouse',sub:jobs.s.length?'Paychecks from their jobs':'Paychecks from their job',so:Math.max(0,c.s.g.so-c.s.p.so),st:Math.max(0,c.s.g.co-c.s.p.co),n:c.s.left});
  A=[mrow('Total income',M(c.agi),'',[buildup(people,(c.mar?'':'It should match box 1 of your W-2 next January.'),'An estimate for the full year, from your Gross Pay minus Pre-tax deductions. Tax year '+c.year+'.')]),
   mrow('Standard deduction','−'+M(c.ded),'The amount the IRS lets everyone subtract from income before tax. This amount is for '+stName+'.'),
   mrow('Taxable income',M(c.taxable),'What\'s left to be taxed.',[],'sub')];
@@ -458,7 +487,7 @@ function clearAll(){
  $('yDate').value='2026-10-16';$('sDate').value='2026-10-16';$('yFreq').selectedIndex=0;$('sFreq').selectedIndex=0;$('k1').value=1;$('k2').value=0;
  cM.checked=false;cK.checked=false;npc.checked=false;$('spw').classList.remove('off');$('exSl').style.visibility='visible';A.classList.remove('on');B.classList.remove('on');
  exOn.y=false;exOn.s=false;exUI('y');exUI('s');
- fil='mfj';kAns='me';split='pay';covered=false;maxStage=0;openSet={};openHelp={};mathOpen=false;ls('wio_ui',null);ls('wio_ans',null);
+ fil='mfj';kAns='me';split='pay';covered=false;maxStage=0;openSet={};openHelp={};mathOpen=false;ls('wio_ui',null);ls('wio_ans',null);rebuildJobs(null);
  document.querySelectorAll('.card details').forEach(function(d){d.open=false});
  document.querySelectorAll('.hp').forEach(function(h){h.hidden=true});
  upd();show('p1');$('prog').scrollIntoView({block:'center'})}
@@ -483,8 +512,11 @@ document.getElementById('wizard').addEventListener('toggle',function(e){var d=e.
 document.getElementById('wizard').addEventListener('keydown',function(e){
  var t=e.target;if((e.key==='Enter'||e.key===' ')&&t.classList&&t.classList.contains('pg1')&&!t.classList.contains('lk2')){e.preventDefault();show(t.dataset.go)}});
 document.getElementById('wizard').addEventListener('click',function(e){
- var t=e.target.closest('[data-go],[data-nav],[data-split],[data-fil],[data-q],[data-help]');if(!t)return;
+ var t=e.target.closest('[data-go],[data-nav],[data-split],[data-fil],[data-q],[data-help],[data-addjob],[data-rmjob],[data-still]');if(!t)return;
  if(t.dataset.help){var el=$(t.dataset.help);if(el){el.hidden=!el.hidden;openHelp[t.dataset.help]=!el.hidden;persist()}}
+ else if(t.dataset.addjob)addJob(t.dataset.addjob);
+ else if(t.dataset.rmjob){var rj=t.dataset.rmjob.split(',');rmJob(rj[0],rj[1])}
+ else if(t.dataset.still){var sj=t.dataset.still.split(',');['y','s'].forEach(function(pp){jobs[pp].forEach(function(j){if(j.id===sj[0])j.still=sj[1]==='1'})});jobUI('y');jobUI('s')}
  else if(t.dataset.go)show(t.dataset.go);
  else if(t.dataset.split){split=t.dataset.split;render()}
  else if(t.dataset.fil){fil=t.dataset.fil;buildFiling()}
@@ -502,9 +534,10 @@ if(remember){try{var sv=JSON.parse(ls('wio_ui')||'{}');openSet=sv.openSet||{};op
 var SAVE='wio_ans';
 function snapAns(){
  var f={};document.querySelectorAll('#wizard input,#wizard select').forEach(function(e){if(!e.id||e.id==='rem'||e.closest('#vault'))return;f[e.id]=e.type==='checkbox'?e.checked:e.value});
- return {f:f,a:A.classList.contains('on'),b:B.classList.contains('on'),fil:fil,kAns:kAns,split:split,cur:cur,maxStage:maxStage,ex:exOn}}
+ return {f:f,a:A.classList.contains('on'),b:B.classList.contains('on'),fil:fil,kAns:kAns,split:split,cur:cur,maxStage:maxStage,ex:exOn,jobs:JSON.parse(JSON.stringify(jobs))}}
 function saveAns(){ls(SAVE,JSON.stringify(snapAns()))}
 function applyAns(d){
+ rebuildJobs(d.jobs);
  Object.keys(d.f).forEach(function(id){var e=$(id);if(!e)return;if(e.type==='checkbox')e.checked=d.f[id];else e.value=d.f[id]});
  A.classList.toggle('on',d.a);B.classList.toggle('on',d.b);fil=d.fil;kAns=d.kAns;split=d.split;maxStage=d.maxStage||0;exOn=d.ex||exOn;
  $('spw').classList.toggle('off',npc.checked);$('exSl').style.visibility=npc.checked?'hidden':'visible';exUI('y');exUI('s');upd();
