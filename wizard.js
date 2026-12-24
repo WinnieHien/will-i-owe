@@ -1,6 +1,7 @@
-// "Will I Owe?" wizard layout. Loads only for ?layout=wizard. Uses the real Tax engine from tax.js.
+// "Will I Owe?" wizard layout. The default. ?layout=current, stack or side opt out. Uses the real Tax engine from tax.js.
 (function () {
-  if (new URLSearchParams(location.search).get('layout') !== 'wizard') return;
+  var LY = new URLSearchParams(location.search).get('layout');
+  if (LY && LY !== 'wizard') return;
   document.body.dataset.layout = 'wizard';
   var DEV = new URLSearchParams(location.search).has('dev');
   var st = document.createElement('style');
