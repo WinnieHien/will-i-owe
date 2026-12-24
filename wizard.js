@@ -148,7 +148,7 @@
 #wizard #mathD{margin-top:14px}
 #wizard .top{margin-top:4px}
 @media(max-width:560px){#wizard .grid{grid-template-columns:.8fr 1fr 1fr;gap:10px 8px}#wizard button.lk{font-size:13px}#wizard .in span{left:8px}#wizard .w .in input,#wizard .in input[type=number]{padding-left:20px;padding-right:6px}#wizard .big.xl{font-size:26px}#wizard .card{padding:16px}}
-body[data-layout=wizard] main,body[data-layout=wizard] .ttools,body[data-layout=wizard] .lede{display:none}
+body[data-layout=wizard] main,body[data-layout=wizard] .ttools,body[data-layout=wizard] .lede,body[data-layout=wizard] header .lock{display:none}
 `;
   document.head.appendChild(st);
   var root = document.createElement('div');
