@@ -526,7 +526,7 @@ if(DEV&&$('vault')){(function(){
  function draw(){
   var h='<details><summary>Saved profiles</summary><div class="vb"><p class="dm">Saved only in this browser, never on the site. Export a backup to keep them or move them to another device.</p>';
   h+='<div class="btns" style="margin-top:8px"><input type="text" id="vpn" placeholder="Person" list="vpl" autocomplete="off"><datalist id="vpl">'+data.people.map(function(p){return '<option value="'+esc(p.name)+'">'}).join('')+'</datalist><input type="text" id="vlb" placeholder="Label, e.g. 2026 paycheck" autocomplete="off"><button id="vsv">Save current numbers</button></div>';
-  h+=data.people.length?data.people.map(function(p,pi){return '<details class="vp" open><summary>'+esc(p.name)+' <span class="dm">'+p.profiles.length+'</span></summary>'+p.profiles.map(function(r,ri){return '<div class="vr"><span>'+esc(r.label)+' <span class="dm">'+ago(r.ts)+'</span></span><span class="btns"><button data-vo="'+pi+','+ri+'">Open</button><button data-vd="'+pi+','+ri+'">Delete</button></span></div>'}).join('')+'</details>'}).join(''):'<p class="dm">Nothing saved yet. Fill in the wizard, then save it under a person.</p>';
+  h+=data.people.length?data.people.map(function(p,pi){return '<details class="vp" open><summary>'+esc(p.name)+' <span class="dm">'+p.profiles.length+'</span></summary>'+p.profiles.map(function(r,ri){return '<div class="vr"><span>'+esc(r.label)+' <span class="dm">'+ago(r.ts)+'</span></span><span class="btns"><button data-vo="'+pi+','+ri+'">Open</button><button data-vu="'+pi+','+ri+'">Update</button><button data-vd="'+pi+','+ri+'">Delete</button></span></div>'}).join('')+'</details>'}).join(''):'<p class="dm">Nothing saved yet. Fill in the wizard, then save it under a person.</p>';
   h+='<div class="btns" style="margin-top:10px"><button id="vex">Export backup</button><label class="vf">Import backup<input type="file" id="vim" accept=".json,application/json" hidden></label></div>';
   h+=(msg?'<p class="dm" role="status" style="color:var(--ink)">'+esc(msg)+'</p>':'')+'</div></details>';
   var was=V.querySelector('details');var wasOpen=!was||was.open;V.innerHTML=h;V.querySelector('details').open=wasOpen}
@@ -534,9 +534,13 @@ if(DEV&&$('vault')){(function(){
   var t=e.target;if(!t.closest)return;
   if(t.id==='vsv'){
    var n=$('vpn').value.trim(),l=$('vlb').value.trim();if(!n||!l){msg='Add a person and a label.';draw();return}
-   person(n).profiles.push({id:Date.now().toString(36),label:l,ts:Date.now(),snap:snapAns()});store('Saved "'+l+'" under '+n+'.')}
+   var pr=person(n),ex=null;pr.profiles.forEach(function(x){if(x.label.toLowerCase()===l.toLowerCase())ex=x});
+   if(ex){if(!confirm('"'+ex.label+'" for '+pr.name+' already exists. Replace it with the current numbers?'))return;ex.snap=snapAns();ex.ts=Date.now();store('Updated "'+ex.label+'" for '+pr.name+'.')}
+   else{pr.profiles.push({id:Date.now().toString(36),label:l,ts:Date.now(),snap:snapAns()});store('Saved "'+l+'" under '+n+'.')}}
+  else if(t.dataset&&t.dataset.vu){var qu=t.dataset.vu.split(','),pu=data.people[qu[0]],ru=pu.profiles[qu[1]];
+   if(!confirm('Replace "'+ru.label+'" for '+pu.name+' with the numbers currently in the wizard?'))return;ru.snap=snapAns();ru.ts=Date.now();store('Updated "'+ru.label+'" for '+pu.name+'.')}
   else if(t.dataset&&t.dataset.vo){var q=t.dataset.vo.split(','),r=data.people[q[0]].profiles[q[1]];
-   applyAns(r.snap);maxStage=Math.max(maxStage,2);saveAns();show(inc('pr')?'pr':'p1');msg='Opened "'+r.label+'".';draw();$('prog').scrollIntoView({block:'center'})}
+   applyAns(r.snap);maxStage=Math.max(maxStage,2);saveAns();show(inc('pr')?'pr':'p1');msg='Opened "'+r.label+'". Change numbers, then press Update on it, or Save to replace it.';draw();$('vpn').value=data.people[q[0]].name;$('vlb').value=r.label;$('prog').scrollIntoView({block:'center'})}
   else if(t.dataset&&t.dataset.vd){var q2=t.dataset.vd.split(','),pp=data.people[q2[0]],rr=pp.profiles[q2[1]];
    if(!confirm('Delete "'+rr.label+'" for '+pp.name+'?'))return;pp.profiles.splice(q2[1],1);if(!pp.profiles.length)data.people.splice(q2[0],1);store('Deleted.')}
   else if(t.id==='vex'){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:'application/json'}));a.download='will-i-owe-profiles-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500);msg='Backup downloaded.';draw()}});
